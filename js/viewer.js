@@ -129,7 +129,7 @@ export class Viewer {
     this.r.setPixelRatio(1);
     this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.cam = new T.PerspectiveCamera(24, 1, 8, 700); this.light = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10);
-    this.key = ''; this.samples = 0; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
+    this.key = this.sceneKey = ''; this.samples = 0; this.turned = this.melt = this.rested = this.fresh = false; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
     this.dimmed = null;
   }
 
@@ -159,10 +159,10 @@ export class Viewer {
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new T.Scene(); this.quadScene.add(this.quad); this.quadCam = new T.Camera();
     const flat = { glslVersion: T.GLSL3, vertexShader: QUAD, depthTest: false, depthWrite: false };
     this.add = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null } }, fragmentShader: 'in vec2 v;out vec4 o;uniform sampler2D t;void main(){o=texture(t,v);}', transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-    this.finish = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, n: f(1), gain: f(1) }, fragmentShader: `in vec2 v;out vec4 o;uniform sampler2D t;uniform float n,gain;
+    this.finish = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, n: f(1), t0: { value: null }, n0: f(1), k: f(1), gain: f(1) }, fragmentShader: `in vec2 v;out vec4 o;uniform sampler2D t,t0;uniform float n,n0,k,gain;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 tm(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
-      void main(){vec4 c=texture(t,v)/n;float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
+      void main(){vec4 c=k<1.?mix(texture(t0,v)/n0,texture(t,v)/n,k):texture(t,v)/n;float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
        vec3 x=c.rgb/a*.806*gain;x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));x+=(h(gl_FragCoord.xy)-.5)*1.5/255.;o=vec4(clamp(x,0.,1.)*a,a);}` });
     this.resize();
     // build the shaders in the background where the browser can, then draw once, so the first visible frame is not late
@@ -170,7 +170,7 @@ export class Viewer {
   }
 
   /** The movement, the back and what the tree hides. */
-  async more(base) { this.base = base; this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = true; this.key = ''; }
+  async more(base) { this.base = base; this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = this.fresh = true; }
 
   /** Fine detail, fetched the first time a view is close enough to show it. */
   async refine() {
@@ -182,7 +182,7 @@ export class Viewer {
         o.fine = shape(join(a.position.array, place(P, o.unit)), join(a.normal.array, N), I);
         if (i % 12 === 11) await new Promise(f => setTimeout(f));      // in small steps, so the watch keeps moving
       }
-      this.fine = true; this.key = '';
+      this.fine = this.fresh = true;
     } catch (e) { console.warn(e); setTimeout(() => { this.asked = false; }, 15000); }
   }
 
@@ -212,22 +212,41 @@ export class Viewer {
     const d = Math.min(2, devicePixelRatio || 1) * this.scale, W = Math.round(w * d), H = Math.round(h * d);
     if (W === this.W && H === this.H) return;
     this.W = W; this.H = H; this.r.setSize(W, H, false);
-    this.rt?.dispose(); this.acc?.dispose();
+    this.rt?.dispose(); this.acc?.dispose(); this.up?.dispose();
     this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
-    this.acc = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false });
-    this.add.uniforms.t.value = this.rt.texture; this.finish.uniforms.t.value = this.acc.texture; this.key = '';
+    [this.acc, this.up] = [0, 1].map(() => new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false }));
+    this.add.uniforms.t.value = this.rt.texture; this.key = '';
   }
 
-  /** state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain, rush */
+  /**
+   * state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain, rush
+   * One target holds the picture on screen, the other gathers the next one. When the watch comes to rest its last moving
+   * frame stays up and melts into the finished picture. When only the hands have crept on, the finished picture stays
+   * up until the next one is finished too. So a watch at rest never shows a half-gathered, noisy picture.
+   */
   draw(s) {
     if (!this.rt) return false;
-    const key = JSON.stringify(s, (_, v) => typeof v === 'number' ? Math.round(v * 2000) / 2000 : v) + (this.dimmed ? [...this.dimmed].join() : '') + this.W + 'x' + this.H;
-    const moving = key !== this.key;
-    if (moving) { this.key = key; this.samples = 0; this.place(s); }
-    else if (this.samples >= this.budget) return false;
-    if (moving) this.sample(s, 0, false);
-    else { this.sample(s, this.samples, true); if (this.samples < this.budget) this.sample(s, this.samples, true); }
-    this.finish.uniforms.n.value = this.samples; this.finish.uniforms.gain.value = s.gain ?? 1;
+    const round = v => typeof v === 'number' ? Math.round(v * 2000) / 2000 : v, { h, ...rest } = s;
+    const scene = JSON.stringify(rest, (_, v) => round(v)) + (this.dimmed ? [...this.dimmed].join() : '') + this.W + 'x' + this.H, key = scene + round(h);
+    const changed = key !== this.key, fresh = this.fresh && !!this.key;
+    const creep = this.rested && (changed ? !!this.key && scene === this.sceneKey && Math.abs(h - this.upHour) < .006 : fresh);
+    this.fresh = false;
+    const moving = !creep && (changed || fresh);
+    if (!moving && !creep && this.samples >= this.budget) return false;
+    if (moving || creep) { this.key = key; this.place(s); }
+    if (moving) { this.sceneKey = scene; this.upHour = h; this.samples = 0; this.sample(s, 0, false); this.turned = true; this.melt = this.rested = false; }
+    else {
+      if (this.turned) { [this.acc, this.up] = [this.up, this.acc]; this.upCount = this.samples; this.samples = 0; this.turned = false; this.melt = true; }
+      else if (creep) {
+        if (this.samples >= this.budget) { [this.acc, this.up] = [this.up, this.acc]; this.upCount = this.samples; this.melt = false; }
+        this.samples = 0;
+      }
+      this.sample(s, this.samples, true); if (this.samples < this.budget) this.sample(s, this.samples, true);
+      if (this.samples >= this.budget) { this.rested = true; this.upHour = h; }
+    }
+    const f = this.finish.uniforms, x = Math.max(0, Math.min(1, (this.samples - 8) / Math.max(1, this.budget - 8)));
+    f.k.value = moving || this.samples >= this.budget ? 1 : this.melt ? x * x * (3 - 2 * x) : 0;
+    f.t.value = this.acc.texture; f.n.value = this.samples; f.t0.value = this.up.texture; f.n0.value = this.upCount || 1; f.gain.value = s.gain ?? 1;
     this.quad.material = this.finish; this.r.setRenderTarget(null); this.r.setClearColor(0, 0); this.r.clear(); this.r.render(this.quadScene, this.quadCam);
     if (moving) this.pace(); else this.last = 0;
     return true;

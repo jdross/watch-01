@@ -54,7 +54,7 @@ const frameIn = (b, [w, h], s) => {
 };
 const hide = (...ids) => { const f = ones(); ids.forEach(i => f[idx[i]] = 0); return f; };
 const BOUGHS = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'];
-const local = () => { const d = new Date(); return dayHour(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600); };
+const local = () => { const d = new Date(); return dayHour(d.getHours() + d.getMinutes() / 60 + Math.floor(d.getSeconds() / 10) / 360); };   // the hands creep on every ten seconds
 
 // The sky over the page through 24 hours.
 const SKY = [[6, 29, 33, 46], [7.4, 120, 116, 124], [8.6, 214, 205, 196], [11, 236, 237, 234], [14.5, 238, 233, 221], [17, 232, 208, 176], [18.4, 214, 158, 114], [19.4, 128, 70, 50], [20.4, 46, 31, 36], [21.8, 20, 20, 31], [24, 10, 10, 15], [28, 12, 13, 21], [30, 29, 33, 46]];
@@ -181,9 +181,11 @@ function live() {                                 // the canvas has the watch: l
 /* ---------- one loop ---------- */
 const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
 const phases = $$('#phases p'), cards = { mechanism: $$('#mechcards li'), making: $$('#makecards li') };
-let shown = null, last = 0, painted = '';
+let shown = null, last = 0, painted = '', drawn = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
+  if (ms - drawn < 10.5) return;                  // a 120 Hz screen gets an even 60 frames a second
+  drawn = ms;
   const time = ms / 1000, dt = Math.min(.1, time - last); last = time;
   // the canvas keeps its height while a phone's address bar comes and goes, so nothing jumps
   const vh = canvas.clientHeight, c = { time, dt, tall: phone.matches };
