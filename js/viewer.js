@@ -22,11 +22,11 @@ const FINISH = {
   rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
 };
 
-const VERT = `out vec3 wp,wn,op;
+const VERT = `centroid out vec3 wp,wn,op;
 void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;op=position;wn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 
 const COMMON = `precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;
-in vec3 wp,wn,op;out vec4 o;
+centroid in vec3 wp,wn,op;out vec4 o;
 uniform sampler2DArray env;uniform sampler2DShadow shadow;uniform mat4 lm;
 uniform vec3 eye,ld,amb;uniform float er,keyGain,occGain,texel,bias,soft,fade,dim,seed;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
@@ -34,7 +34,10 @@ vec3 E(vec3 d,float ro){float c=cos(-er),s=sin(-er);d=vec3(c*d.x-s*d.y,s*d.x+c*d
  vec2 uv=vec2(atan(d.y,d.x)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.14159265);
  float l=ro<.2?ro/.2:ro<.35?1.+(ro-.2)/.15:ro<.5?2.+(ro-.35)/.15:ro<.75?3.+(ro-.5)/.25:4.+(ro-.75)/.25;l=clamp(l,0.,5.);
  vec3 a=textureLod(env,vec3(uv,floor(l)),0.).rgb,b=textureLod(env,vec3(uv,min(5.,floor(l)+1.)),0.).rgb;
- return mix(a,b,fract(l))+amb*(.35+.65*smoothstep(.75,-.1,abs(d.z)));}`;
+ return mix(a,b,fract(l))+amb*(.35+.65*smoothstep(.75,-.1,abs(d.z)));}
+// Bright light is folded into 0 to 1 before the four samples of a pixel are averaged, and unfolded after. Without
+// this one glint outweighs its three dark neighbours, and every bright edge turns to stairs.
+vec3 fold(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}`;
 
 const METAL = COMMON + `uniform vec3 col;uniform float rough,metal,brushed;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -45,6 +48,8 @@ void main(){
  if(fade<1.&&hash(gl_FragCoord.xy)>=fade)discard;
  vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;float ro=rough;
  if(brushed>1.){float k=noise(vec3(op.x*.8,op.y*26.,3.))+.6*noise(vec3(op.x*1.7,op.y*61.,7.))-.8;if(abs(N.z)>.9)N=normalize(N+vec3(0.,.05*k,0.));ro=clamp(ro+.10*k,.05,1.);}
+ // while the watch moves there is one sample a pixel: spread the light where the surface bends faster than the screen can show
+ if(soft>0.){vec3 bx=dFdx(N),by=dFdy(N);ro=min(1.,sqrt(ro*ro+min(.12,.6*(dot(bx,bx)+dot(by,by)))));}
  float nv=clamp(dot(N,V),.02,1.);
  vec3 s=(lm*vec4(wp+N*.02,1.)).xyz*.5+.5;s.z-=bias;float vis=0.;
  if(soft>0.){float a=6.2831853*hash(gl_FragCoord.xy+3.),c=cos(a),q=sin(a);for(int i=0;i<8;i++)vis+=texture(shadow,s+vec3(mat2(c,q,-q,c)*TAP[i]*soft*texel,0.));vis/=8.;}
@@ -56,10 +61,10 @@ void main(){
  vec3 c=E(reflect(-V,N),ro)*(F0*ab.x+ab.y)*occ;if(metal<.5)c+=E(N,1.)*col*occ;
  if(keyGain>0.&&nl>0.){vec3 H=normalize(V+ld);float nh=max(dot(N,H),0.),a=max(ro*ro,.03),d=nh*nh*(a*a-1.)+1.,D=a*a/(3.14159*d*d),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);
   vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);c+=(D*G*F+col*(1.-metal)/3.14159)*nl*vis*vec3(3.6,3.35,3.0)*keyGain;}
- o=vec4(min(c,vec3(12.))*dim,1.);}`;
+ o=vec4(fold(min(c,vec3(12.))*dim),1.);}`;
 
 // leather: the metal's light, over a fine grain, with the soft sheen that shows at its edges
-const VERT_UV = VERT.replace('out vec3', 'out vec2 q;out vec3').replace('void main(){', 'void main(){q=uv;');
+const VERT_UV = VERT.replace('centroid', 'out vec2 q;centroid').replace('void main(){', 'void main(){q=uv;');
 const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
   .replace('float nv=', `vec3 Tx=normalize(vec3(1,0,0)-N*N.x),Ty=cross(N,Tx)*sign(q.y);float H=high(q);
  vec3 bx=dFdx(N),by=dFdy(N);ro=min(1.,sqrt(ro*ro+min(.5,4.*(dot(bx,bx)+dot(by,by)))));   // a bend too tight for the screen gets a wider, calmer light
@@ -68,7 +73,7 @@ const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
   .replace('if(metal<.5)c+=E(N,1.)*col*occ;', 'c=c*vec3(.92,.98,1.05)+E(N,1.)*(col+vec3(.034,.036,.038)*pow(1.-nv,2.5))*occ;');
 const GLASS = COMMON + `uniform float refl;
 void main(){if(fade<=0.)discard;vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;
- float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(E(reflect(-V,N),.04)*f*refl*fade*dim,f*refl*fade*.5);}`;
+ float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(fold(E(reflect(-V,N),.04)*f*refl*fade*dim),f*refl*fade*.5);}`;
 
 const QUAD = `out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 
@@ -138,7 +143,7 @@ export class Viewer {
     this.r.setPixelRatio(1);
     this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.cam = new T.PerspectiveCamera(24, 1, 8, 700); this.light = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10);
-    this.key = this.sceneKey = ''; this.samples = 0; this.turned = this.melt = this.rested = this.fresh = false; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
+    this.key = this.sceneKey = ''; this.samples = 0; this.turned = this.melt = this.rested = this.fresh = false; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES; this.passes = 3;
     this.dimmed = null;
   }
 
@@ -169,13 +174,13 @@ export class Viewer {
 
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new T.Scene(); this.quadScene.add(this.quad); this.quadCam = new T.Camera();
     const flat = { glslVersion: T.GLSL3, vertexShader: QUAD, depthTest: false, depthWrite: false };
-    this.add = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null } }, fragmentShader: 'in vec2 v;out vec4 o;uniform sampler2D t;void main(){o=texture(t,v);}', transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-    this.finish = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, n: f(1), t0: { value: null }, n0: f(1), k: f(1), gain: f(1) }, fragmentShader: `in vec2 v;out vec4 o;uniform sampler2D t,t0;uniform float n,n0,k,gain;
+    this.add = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, before: { value: null }, share: f(1) }, fragmentShader: 'in vec2 v;out vec4 o;uniform sampler2D t,before;uniform float share;void main(){vec4 c=texture(t,v);if(c.a>0.){vec3 x=c.rgb/c.a;c.rgb=x/max(1.-max(x.r,max(x.g,x.b)),.05)*c.a;}o=share<1.?mix(texture(before,v),c,share):c;}', blending: T.NoBlending });
+    this.finish = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, t0: { value: null }, k: f(1), gain: f(1) }, fragmentShader: `in vec2 v;out vec4 o;uniform sampler2D t,t0;uniform float k,gain;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 tm(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
-      void main(){vec4 c=k<1.?mix(texture(t0,v)/n0,texture(t,v)/n,k):texture(t,v)/n;float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
+      void main(){vec4 c=k<1.?mix(texture(t0,v),texture(t,v),k):texture(t,v);float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
        vec3 x=c.rgb/a*.806*gain;x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));x+=(h(gl_FragCoord.xy)-.5)*1.5/255.;o=vec4(clamp(x,0.,1.)*a,a);}` });
-    this.resize();
+    this.fit();
     // build the shaders in the background where the browser can, then draw once, so the first visible frame is not late
     this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam);
   }
@@ -221,14 +226,18 @@ export class Viewer {
     return s.off.every(z => Math.abs(z) < .002) && s.fade.every(f => f > .998) && s.z + s.dist * Math.cos(s.yaw * RAD) * Math.cos(s.pitch * RAD) > 8;
   }
 
-  resize() {
+  /** The canvas or the resolution changed. Applied when the next frame is drawn: a canvas is wiped when its size is set. */
+  resize() { this.stale = true; }
+
+  fit() {
+    this.stale = false;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;
     const d = Math.min(2, devicePixelRatio || 1) * this.scale, W = Math.round(w * d), H = Math.round(h * d);
     if (W === this.W && H === this.H) return;
     this.W = W; this.H = H; this.r.setSize(W, H, false);
-    this.rt?.dispose(); this.acc?.dispose(); this.up?.dispose();
+    this.rt?.dispose(); this.acc?.dispose(); this.next?.dispose(); this.up?.dispose();
     this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
-    [this.acc, this.up] = [0, 1].map(() => new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false }));
+    [this.acc, this.next, this.up] = [0, 1, 2].map(() => new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false }));
     this.add.uniforms.t.value = this.rt.texture; this.key = '';
   }
 
@@ -239,6 +248,7 @@ export class Viewer {
    * up until the next one is finished too. So a watch at rest never shows a half-gathered, noisy picture.
    */
   draw(s) {
+    if (this.stale) this.fit();
     if (!this.rt) return false;
     const round = v => typeof v === 'number' ? Math.round(v * 2000) / 2000 : v, { h, ...rest } = s;
     const scene = JSON.stringify(rest, (_, v) => round(v)) + (this.dimmed ? [...this.dimmed].join() : '') + this.W + 'x' + this.H, key = scene + round(h);
@@ -250,9 +260,9 @@ export class Viewer {
     if (moving || creep) { this.key = key; this.place(s); }
     if (moving) { this.sceneKey = scene; this.upHour = h; this.samples = 0; this.sample(s, 0, false); this.turned = true; this.melt = this.rested = false; }
     else {
-      if (this.turned) { [this.acc, this.up] = [this.up, this.acc]; this.upCount = this.samples; this.samples = 0; this.turned = false; this.melt = true; }
+      if (this.turned) { [this.acc, this.up] = [this.up, this.acc]; this.samples = 0; this.turned = false; this.melt = true; }
       else if (creep) {
-        if (this.samples >= this.budget) { [this.acc, this.up] = [this.up, this.acc]; this.upCount = this.samples; this.melt = false; }
+        if (this.samples >= this.budget) { [this.acc, this.up] = [this.up, this.acc]; this.melt = false; }
         this.samples = 0;
       }
       this.sample(s, this.samples, true); if (this.samples < this.budget) this.sample(s, this.samples, true);
@@ -260,17 +270,28 @@ export class Viewer {
     }
     const f = this.finish.uniforms, x = Math.max(0, Math.min(1, (this.samples - 8) / Math.max(1, this.budget - 8)));
     f.k.value = moving || this.samples >= this.budget ? 1 : this.melt ? x * x * (3 - 2 * x) : 0;
-    f.t.value = this.acc.texture; f.n.value = this.samples; f.t0.value = this.up.texture; f.n0.value = this.upCount || 1; f.gain.value = s.gain ?? 1;
+    f.t.value = this.acc.texture; f.t0.value = this.up.texture; f.gain.value = s.gain ?? 1;
     this.quad.material = this.finish; this.r.setRenderTarget(null); this.r.setClearColor(0, 0); this.r.clear(); this.r.render(this.quadScene, this.quadCam);
     if (moving) this.pace(); else this.last = 0;
     return true;
   }
 
-  // Lowers the resolution once or twice on a device that cannot keep up.
+  // A device that cannot keep up gets fewer looks a frame, and only then a slightly lower resolution. If fewer looks make
+  // no difference, the browser itself is holding the frames back, as a phone does on Low Power Mode, and they return.
   pace() {
     const now = performance.now(), dt = now - (this.last || now); this.last = now;
-    if (dt > 34 && dt < 400) this.slow++; else if (dt) this.slow = Math.max(0, this.slow - .5);
-    if (this.slow > 14 && this.scale > .5) { this.scale *= .75; this.slow = 0; this.resize(); }
+    if (dt <= 0 || dt > 400 || this.settled) return;
+    const t = this.tally ??= []; if (t.push(dt) < 24) return;
+    const mid = t.sort((a, b) => a - b)[12]; this.tally = null;
+    if (this.tried) {                                                       // the last step down: did it help?
+      if (mid > this.tried.mid * .85) { Object.assign(this, { passes: this.tried.passes, scale: this.tried.scale, settled: mid < 45 }); this.resize(); }
+      this.tried = null; if (mid < 22) return;
+      if (this.settled) return;
+    }
+    if (mid < 22) return;
+    if (this.passes > 1) { this.tried = { mid, passes: this.passes, scale: this.scale }; this.passes = 1; }
+    else if (this.scale === 1 && mid > 30) { this.tried = { mid, passes: 1, scale: 1 }; this.scale = .8; this.resize(); }
+    else this.settled = true;
   }
 
   place(s) {
@@ -318,11 +339,18 @@ export class Viewer {
 
     const side = this.dir[2] < 0 ? 1 : -1;
     for (const o of all) { o.geometry = near && o.fine || o.light; o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
-    const jx = resting ? halton(i + 1, 2) - .5 : 0, jy = resting ? halton(i + 1, 3) - .5 : 0;
-    cam.setViewOffset(this.W, this.H, jx - s.sx * this.W, jy - s.sy * this.H, this.W, this.H);
-    r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
-    this.quad.material = this.add; r.setRenderTarget(this.acc); if (!this.samples) r.clear(); r.render(this.quadScene, this.quadCam);
-    this.samples++;
+    // a moving frame looks at the same light a few times from within the pixel, so its edges and glints are smooth
+    for (let k = 0; k < (resting ? 1 : this.passes); k++) {
+      const n = resting ? i + 1 : k + 1, still = !resting && this.passes < 2;
+      if (!resting) u.seed.value = k * 1.37;
+      cam.setViewOffset(this.W, this.H, (still ? 0 : halton(n, 2) - .5) - s.sx * this.W, (still ? 0 : halton(n, 3) - .5) - s.sy * this.H, this.W, this.H);
+      r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
+      // a running average, written from one target into the other: adding up by blending came out dark in Safari
+      [this.acc, this.next] = [this.next, this.acc];
+      this.add.uniforms.before.value = this.next.texture; this.add.uniforms.share.value = 1 / (this.samples + 1);
+      this.quad.material = this.add; r.setRenderTarget(this.acc); r.render(this.quadScene, this.quadCam);
+      this.samples++;
+    }
   }
 
   /** The part under a point given in canvas pixels, or null. */
