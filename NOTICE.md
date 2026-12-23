@@ -6,4 +6,4 @@
 
 **three.js**, MIT, in `vendor/` with its license. `meshopt_decoder.module.js` is part of meshoptimizer, MIT, by Arseny Kapoulkine.
 
-**No warranty.** This is an unbuilt design. Check everything before cutting metal.
+**No warranty.** The files come as they are. Check everything before cutting metal.

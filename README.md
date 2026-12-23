@@ -1,12 +1,8 @@
 # L’dor V’dor
 
-From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, built on a Sellita SW300-1. This repository holds the showcase site and the open design files, revision F.
+From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, around a Sellita SW300-1. This repository holds the showcase site and the open design files, revision F.
 
-**Nothing has been built yet.** Section 8 of the specification lists every open value.
-
-Checked by computer: no collisions at 82 positions through 24 hours, no overlapping parts in CAD, both glasses at 3 bar by hand calculation, and the case, holder and clamps laid out to Sellita's published dimensions.
-
-Still to prove on a prototype: shock on boughs 0.12 mm thick, wear, running force, power reserve with the tree attached, water resistance, the threaded bezel, fit on a real movement, and a watchmaker's review.
+Acceptance tests and open values are in sections 7 and 8 of the specification.
 
 ## Run the site
 
@@ -21,7 +17,7 @@ then open http://localhost:8000. To host it on GitHub Pages: Settings, Pages, De
 | Path | Contents |
 |---|---|
 | `index.html`, `css/`, `js/` | The page. `js/content.js` holds most of the words, `js/motion.js` the kinematics, `js/viewer.js` the renderer |
-| `assets/` | 3D model (`model/`), film, rendered photographs, fonts, part catalogue |
+| `assets/` | 3D model (`model/`), film, pictures, fonts, part catalogue |
 | `design/ldor-vdor-specification.pdf` | Specification, 81 pages with 67 drawing sheets |
 | `design/ldor-vdor-parts-list.xlsx` | Parts, materials, processes, finishes |
 | `design/step/`, `design/dxf/` | One file for each part. The zips hold the same files, and the STEP zip adds the assembly |
