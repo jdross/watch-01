@@ -138,6 +138,8 @@ function shape(P, N, I) {
   g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
 
+const pause = () => new Promise(f => setTimeout(f, 8));
+
 export class Viewer {
   constructor(canvas) {
     this.canvas = canvas; this.meshes = [];
@@ -172,7 +174,7 @@ export class Viewer {
     const blend = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
     mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend);
 
-    this.unpack(watch);
+    await this.unpack(watch);
     const skin = (col, ro, grain) => make(LEATHER, { col: { value: new T.Vector3(...col) }, rough: f(ro), metal: f(0), brushed: f(0), grain: f(grain) }, { vertexShader: VERT_UV });
     this.strap = strap().map((geo, i) => this.mesh(geo, i ? skin([.03, .029, .028], .6, 0) : skin([.0085, .0082, .008], .5, 1), { part: 'strap', group: 'strap', layer: -1 }));
 
@@ -207,7 +209,7 @@ export class Viewer {
   }
 
   /** The movement, the back and what the tree hides. */
-  async more(base) { this.base = base; this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = this.fresh = true; }
+  async more(base) { this.base = base; await this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = this.fresh = true; }
 
   /** Fine detail, fetched the first time a view is close enough to show it. */
   async refine() {
@@ -217,22 +219,34 @@ export class Viewer {
       for (const [i, m] of list.entries()) {
         const o = this.meshes[i], { P, N, I } = decode(m, data), a = o.light.attributes, join = (x, y) => { const z = new x.constructor(x.length + y.length); z.set(x); z.set(y, x.length); return z; };
         o.fine = shape(join(a.position.array, place(P, o.unit)), join(a.normal.array, N), I);
-        if (i % 12 === 11) await new Promise(f => setTimeout(f));      // in small steps, so the watch keeps moving
+        if (i % 4 === 3) await pause();                                // in small steps, so the watch keeps moving
       }
+      await this.upload(this.meshes.map(o => o.fine).filter(Boolean));
       this.fine = this.fresh = true;
     } catch (e) { console.warn(e); setTimeout(() => { this.asked = false; }, 15000); }
   }
 
-  unpack(file, inside = false) {
-    const { list, data } = open(file);
+  /** Hands shapes to the graphics chip a few at a time, so no single frame has to wait for all of them. */
+  async upload(shapes) {
+    const { r } = this, one = this.one ??= new T.WebGLRenderTarget(1, 1), mesh = new T.Mesh(shapes[0], this.depthMat), scene = new T.Scene().add(mesh); mesh.frustumCulled = false;
+    for (const [i, g] of shapes.entries()) {
+      mesh.geometry = g; r.setRenderTarget(one); r.render(scene, this.quadCam);
+      if (i % 6 === 5) await pause();
+    }
+  }
+
+  async unpack(file, inside = false) {
+    const { list, data } = open(file), made = [];
     for (const [i, m] of list.entries()) {
+      if (inside && i % 8 === 7) await pause();
       if (!m.part) {                        // triangles for the shadow of a part that is already here, in the same order
         const o = this.meshes[i - (list.length - this.meshes.length)], g = o.shade = new T.BufferGeometry();
-        g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; continue;
+        g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; made.push(g); continue;
       }
       const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
-      this.meshes.push(this.mesh(light, this.mats[material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] }));
+      this.meshes.push(this.mesh(light, this.mats[material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
     }
+    if (inside) await this.upload(made);
   }
 
   mesh(light, mat, o) {
@@ -378,7 +392,7 @@ export class Viewer {
   looks(all) {
     const at = [0, ...new Set(all.filter(o => o.shown && !o.glass && o.fade < .99).map(o => Math.round(o.fade * 100) / 100 || .01)), 1].sort((a, b) => a - b);
     while (at.length > 5) { let m = 1; for (let j = 2; j < at.length - 1; j++) if (at[j + 1] - at[j - 1] < at[m + 1] - at[m - 1]) m = j; at.splice(m, 1); }
-    const parts = at.slice(1).map((t, j) => ({ w: t - at[j], t: t - .006, n: 1 }));
+    const parts = at.slice(1).map((t, j) => ({ w: t - at[j], t: (t + at[j]) / 2, n: 1 }));
     for (let n = parts.length, want = n > 1 && this.passes > 1 ? Math.max(n + 1, this.passes) : this.passes; n < want; n++) parts.reduce((b, x) => x.w / x.n > b.w / b.n ? x : b).n++;      // spare looks go where they count most
     return parts.flatMap(x => Array(x.n).fill([x.w / x.n, x.t]));
   }
