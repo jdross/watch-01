@@ -181,6 +181,10 @@ export class Viewer {
     this.shadow = new T.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new T.DepthTexture(SHADOW, SHADOW, T.UnsignedIntType) });
     this.shadow.depthTexture.compareFunction = T.LessEqualCompare; this.shadow.depthTexture.minFilter = this.shadow.depthTexture.magFilter = T.LinearFilter; this.u.shadow.value = this.shadow.depthTexture;
     this.depthMat = new T.ShaderMaterial({ vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: T.DoubleSide, colorWrite: false });
+    // the same for a moving frame with parts on their way in or out: a fine, even sieve, so that their shadow fades with them
+    this.sieve = this.depthMat.clone(); this.sieve.uniforms = { fade: f(1) };
+    this.sieve.fragmentShader = `uniform float fade;float b(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+     void main(){if(b(gl_FragCoord.xy*.5)*.25+b(gl_FragCoord.xy)+.03>fade)discard;gl_FragColor=vec4(1.);}`;
     this.hit = new T.MeshBasicMaterial({ side: T.DoubleSide });
 
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new T.Scene(); this.quadScene.add(this.quad); this.quadCam = new T.Camera();
@@ -252,7 +256,7 @@ export class Viewer {
   mesh(light, mat, o) {
     const mesh = new T.Mesh(light, mat), b = light.boundingBox; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
     Object.assign(mesh, { light, glass: !!mat.transparent, mid: (b.min.z + b.max.z) / 2, fade: 1, dim: 1, ...o });
-    mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
+    mesh.onBeforeRender = () => { if (this.shadowPass) { this.sieve.uniforms.fade.value = mesh.fade; this.sieve.uniformsNeedUpdate = true; return; } mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
     this.scene.add(mesh); return mesh;
   }
 
@@ -365,15 +369,17 @@ export class Viewer {
     // fine detail where it can be seen; a moving shadow needs even less than light detail
     const near = this.near && this.fine;
     const all = [...this.meshes, ...this.strap], side = this.dir[2] < 0 ? 1 : -1;
+    const fading = !resting && all.some(o => o.shown && !o.glass && o.fade < .99);
     let drawn = -1;
     (resting ? [[1, ((q * 7) % nq + .5) / nq]] : this.looks(all)).forEach(([share, t], k, { length }) => {
       const there = o => o.shown && (o.glass || o.fade >= t);
-      if (t !== drawn) {                                                    // the shadow of what this look shows
-        drawn = t; this.shadowPass = true;
-        for (const o of all) { o.geometry = !resting && o.shade || near && o.fine || o.light; o.visible = !o.glass && there(o); }
-        this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
-        for (const o of all) { o.geometry = near && o.fine || o.light; o.visible = there(o); o.renderOrder = o.glass ? 1e4 : side * o.z; }
+      if (!k) {                                                             // the shadow, one for all looks
+        this.shadowPass = true;
+        for (const o of all) { o.geometry = !resting && o.shade || near && o.fine || o.light; o.visible = !o.glass && (resting ? there(o) : o.shown); }
+        this.scene.overrideMaterial = fading ? this.sieve : this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
+        for (const o of all) { o.geometry = near && o.fine || o.light; o.renderOrder = o.glass ? 1e4 : side * o.z; }
       }
+      if (t !== drawn) { drawn = t; for (const o of all) o.visible = there(o); }
       const n = resting ? i + 1 : k + 1, still = length < 2 && !resting;
       if (!resting) u.seed.value = k * 1.37;
       cam.setViewOffset(this.W, this.H, (still ? 0 : halton(n, 2) - .5) - s.sx * this.W, (still ? 0 : halton(n, 3) - .5) - s.sy * this.H, this.W, this.H);
@@ -391,9 +397,9 @@ export class Viewer {
   // weights add up to its fade, so it dissolves evenly. Resting pictures do the same over all their samples.
   looks(all) {
     const at = [0, ...new Set(all.filter(o => o.shown && !o.glass && o.fade < .99).map(o => Math.round(o.fade * 100) / 100 || .01)), 1].sort((a, b) => a - b);
-    while (at.length > 5) { let m = 1; for (let j = 2; j < at.length - 1; j++) if (at[j + 1] - at[j - 1] < at[m + 1] - at[m - 1]) m = j; at.splice(m, 1); }
+    while (at.length > (this.passes > 1 ? 4 : 3)) { let m = 1; for (let j = 2; j < at.length - 1; j++) if (at[j + 1] - at[j - 1] < at[m + 1] - at[m - 1]) m = j; at.splice(m, 1); }
     const parts = at.slice(1).map((t, j) => ({ w: t - at[j], t: (t + at[j]) / 2, n: 1 }));
-    for (let n = parts.length, want = n > 1 && this.passes > 1 ? Math.max(n + 1, this.passes) : this.passes; n < want; n++) parts.reduce((b, x) => x.w / x.n > b.w / b.n ? x : b).n++;      // spare looks go where they count most
+    for (let n = parts.length, want = n > 1 && this.passes > 1 ? 3 : this.passes; n < want; n++) parts.reduce((b, x) => x.w / x.n > b.w / b.n ? x : b).n++;      // spare looks go where they count most
     return parts.flatMap(x => Array(x.n).fill([x.w / x.n, x.t]));
   }
 

@@ -106,10 +106,11 @@ const SCENES = {
   making(p, c) {
     const n = MAKING.length, t = clamp(p) * n, off = zeros(), fade = zeros();
     GROUND.forEach(id => { fade[idx[id]] = 1; });
-    MAKING.forEach((m, i) => m.layers.forEach((id, j) => {
-      const x = clamp((t - i - j * .055 + (i ? .12 : .4)) / .5), from = id === 'case' || id === 'back' ? -30 : 24;
-      off[idx[id]] = (1 - out(x)) * from; fade[idx[id]] = clamp(x * 5);
-    }));
+    // the parts of a step appear together and settle one after another
+    MAKING.forEach((m, i) => { const at = t - i + (i ? .12 : .4); m.layers.forEach((id, j) => {
+      const x = clamp((at - j * .055) / .5), from = id === 'case' || id === 'back' ? -30 : 24;
+      off[idx[id]] = (1 - out(x)) * from; fade[idx[id]] = clamp(at * 10);
+    }); });
     const q = ease(p);
     const whole = ease(p * 1.6 - .6);
     return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q), pitch: mix(-46, -14, q), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
