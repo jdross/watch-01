@@ -7,6 +7,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 const ease = x => (x = clamp(x), x * x * (3 - 2 * x)), out = x => 1 - (1 - clamp(x)) ** 3;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(max-width: 860px) and (orientation: portrait)');
 const FILES = document.documentElement.dataset.files || 'design/';
 
 /* ---------- words and lists ---------- */
@@ -18,9 +19,16 @@ $('#licence').textContent = LICENCE;
 const reel = $('#reel'), slide = d => { const f = $$('figure', reel), x = reel.scrollLeft, at = f.reduce((b, e, i) => Math.abs(e.offsetLeft - f[0].offsetLeft - x) < Math.abs(f[b].offsetLeft - f[0].offsetLeft - x) ? i : b, 0); reel.scrollTo({ left: f[clamp(at + d, 0, f.length - 1)].offsetLeft - f[0].offsetLeft, behavior: still.matches ? 'auto' : 'smooth' }); };
 $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
 reel.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); slide(d); } };
-const movie = $('#movie');
-$('#play').onclick = () => { movie.play(); movie.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); };
-if (!still.matches) new IntersectionObserver(([e]) => { if (e.isIntersecting) movie.play().catch(() => {}); else movie.pause(); }, { threshold: .45 }).observe(movie);
+const movie = $('#movie'); let paused = still.matches;          // paused: the visitor stopped it, so scrolling must not restart it
+const toggle = () => { paused = !movie.paused; if (paused) movie.pause(); else movie.play().catch(() => {}); };
+$('#play').onclick = movie.onclick = toggle;
+movie.onplay = movie.onpause = () => { $('#play').textContent = movie.paused ? 'Play' : 'Pause'; };
+$('#full').onclick = () => {
+  movie.play().catch(() => {});
+  if (movie.requestFullscreen) movie.requestFullscreen().catch(() => { movie.controls = true; }); else if (movie.webkitEnterFullscreen) movie.webkitEnterFullscreen(); else movie.controls = true;
+};
+document.addEventListener('fullscreenchange', () => { movie.controls = document.fullscreenElement === movie; });
+new IntersectionObserver(([e]) => { if (!e.isIntersecting) movie.pause(); else if (!paused) movie.play().catch(() => {}); }, { threshold: .45 }).observe(movie);
 
 /* ---------- the growth curve under the day ---------- */
 const pts = Array.from({ length: 121 }, (_, i) => [i / 120 * 1000, 116 - 110 * grow(6 + i / 5)]);
@@ -30,7 +38,13 @@ function curveTo(h) { const x = (h - 6) / 24 * 1000; $('#curve .done').setAttrib
 /* ---------- scenes: each returns what the camera sees at progress p (0 to 1) ---------- */
 const N = LAYERS.length, idx = LAYER_INDEX, zeros = () => Array(N).fill(0), ones = () => Array(N).fill(1);
 const NIGHT = [8, 7, 6];
-const view = o => ({ h: 18, sec: 0, rotor: 20, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, fov: 22, sx: 0, sy: 0, env: 6, amb: [0, 0, 0], gain: 1, wide: .92, bg: NIGHT, ...o });
+const view = o => ({ h: 18, sec: 0, rotor: 20, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, wide: 0, bg: NIGHT, ...o });
+// Each scene leaves an empty box between its words. Aim the camera so that mm = [width, height] of the watch just fits
+// that box: the angle changes, never the distance, so the perspective is the same on every screen.
+const frameIn = (b, [w, h], s) => {
+  const W = canvas.clientWidth, H = canvas.clientHeight, px = Math.min(b.width / w, b.height / h);
+  return Object.assign(s, { fov: 2 * Math.atan(H / (2 * s.dist * px)) * 180 / Math.PI, sx: (b.left + b.width / 2) / W - .5, sy: (b.top + b.height / 2) / H - .5 });
+};
 const hide = (...ids) => { const f = ones(); ids.forEach(i => f[idx[i]] = 0); return f; };
 const BOUGHS = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'];
 const local = () => { const d = new Date(); return dayHour(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600); };
@@ -47,21 +61,21 @@ let born = 0;                                       // when the model arrived; t
 const SCENES = {
   hero(p, c) {
     const now = local(), t = still.matches ? 1 : ease((c.time - born - .3) / 3.2);
-    return view({ h: mix(6, now, t), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: c.tall ? 142 : 112, y: c.tall ? 0 : -.8, sx: c.tall ? 0 : .215, sy: c.tall ? -.17 : .03, env: -6 + pointer.x * 24 });
+    return frameIn(c.box, [46, 50], view({ h: mix(6, now, t), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
   },
   day(p, c) {
     const h = 6 + 24 * clamp((p - .03) / .94), bg = sky(h);
-    return view({ h, dist: c.tall ? 150 : 162, y: -.3, sy: c.tall ? -.02 : -.04, bg, amb: lin(bg).map(v => v * .5), env: -14 + 30 * p });
+    return frameIn(c.box, [44, 50], view({ h, dist: 155, bg, amb: lin(bg).map(v => v * .5), env: -14 + 30 * p }));
   },
   mechanism(p, c) {
-    const run = still.matches ? 15 : 6 + (c.time / 18 % 1) * 24, sx = c.tall ? 0 : .17, sy = c.tall ? -.13 : 0;
+    const run = still.matches ? 15 : 6 + (c.time / 18 % 1) * 24, shot = (mm, o) => frameIn(c.box, mm, view({ h: run, ...o }));
     const top = ['ring', 'hands', 'glass', 'bezel', 'roots', 'trunk'];
     const S = [
-      view({ h: run, sx, sy, yaw: 18, pitch: -34, roll: 0, dist: 96, z: .6, env: -20, wide: 1, fade: hide(...top, ...BOUGHS, 'bridge', 'slide', 'roller') }),
-      view({ h: run, sx, sy, yaw: 10, pitch: -26, dist: 62, y: -2.4, z: .6, env: 6, wide: .95, fade: hide(...top, ...BOUGHS, 'bridge', 'slide') }),
-      view({ h: run, sx, sy, yaw: -16, pitch: -30, dist: 40, y: -3.4, z: 1, env: 14, wide: .8, fade: hide(...top, ...BOUGHS) }),
-      view({ h: run, sx, sy, yaw: -12, pitch: -24, dist: 92, y: .6, z: 1.6, env: 0, wide: .95, fade: hide(...top) }),
-      view({ h: run, sx, sy, yaw: -8, pitch: -12, dist: 132, y: -.4, env: 6 }),
+      shot([46, 46], { yaw: 18, pitch: -34, dist: 96, z: .6, env: -20, fade: hide(...top, ...BOUGHS, 'bridge', 'slide', 'roller') }),
+      shot([22, 20], { yaw: 10, pitch: -26, dist: 62, y: -2.4, z: .6, env: 6, fade: hide(...top, ...BOUGHS, 'bridge', 'slide') }),
+      shot([13, 13], { yaw: -16, pitch: -30, dist: 40, y: -3.4, z: 1, env: 14, fade: hide(...top, ...BOUGHS) }),
+      shot([37, 34], { yaw: -12, pitch: -24, dist: 92, y: .6, z: 1.6, env: 0, fade: hide(...top) }),
+      shot([45, 50], { yaw: -8, pitch: -12, dist: 132, env: 6 }),
     ];
     return along(S, p);
   },
@@ -72,11 +86,14 @@ const SCENES = {
       off[idx[id]] = (1 - out(x)) * from; fade[idx[id]] = clamp(x * 5);
     }));
     const q = ease(p), turn = ease((t - n + 1.25) / .75);      // the last step turns the watch over
-    return view({ off, fade, sx: c.tall ? 0 : .17, sy: c.tall ? -.13 : 0, yaw: mix(30, -22, q) + 200 * turn, pitch: mix(mix(-46, -24, q), 10, turn), roll: 0, dist: mix(112, 140, ease(p * 1.6 - .6)), y: -.8, z: 1, env: -20 + 50 * p, wide: 1 });
+    const whole = ease(p * 1.6 - .6);
+    return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q) + 200 * turn, pitch: mix(mix(-46, -24, q), 10, turn), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
   },
   explore(p, c) {
-    const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), r = c.explore, mid = ((r.top + r.bottom) / 2) / innerHeight - .5;
-    return view({ h: E.h, off, yaw: E.yaw, pitch: E.pitch, gain: 1 + .3 * a, roll: c.tall ? E.apart * .9 * E.lay : 0, dist: (c.tall ? 158 : 150) * E.zoom * (1 + (c.tall ? .55 : .24) * a), x: E.x, y: E.y - .5, z: E.z + 4 * a, sx: 0, sy: mid - (c.tall ? .1 : .05), env: 6 + (E.yaw % 360) * .16, rotor: E.yaw * .4 + 20, wide: mix(.92, c.tall ? .8 : 1.25, a) });
+    const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);
+    // the words above give way when the watch comes apart, and a part's sheet covers the controls on a phone
+    const top = mix(b.top, c.top + bar.offsetHeight, E.clear), base = c.tall ? mix(b.bottom, c.top + c.high - E.sheet - 8, E.lift) : b.bottom;
+    return frameIn({ left: b.left, width: b.width, top, height: base - top }, [45 * size, 51 * size], view({ h: E.h, off, yaw: E.yaw, pitch: E.pitch, gain: 1 + .3 * a, roll: c.tall ? E.apart * .9 * E.lay : 0, dist: 150, x: E.x, y: E.y, z: E.z + 4 * a, env: 6 + (E.yaw % 360) * .16, rotor: E.yaw * .4 + 20 }));
   },
 };
 function blend(a, b, t) {
@@ -87,7 +104,7 @@ function blend(a, b, t) {
 function along(S, p) { const x = clamp(p) * S.length - .5, i = clamp(Math.floor(x), 0, S.length - 2); return blend(S[i], S[i + 1], ease((x - i - .3) / .4)); }
 
 /* ---------- take it apart: the visitor holds the watch ---------- */
-const E = { h: 18, apart: 0, yaw: -24, pitch: -14, zoom: 1, x: 0, y: 0, z: 0, lay: 1, run: false };
+const E = { h: 18, apart: 0, yaw: -24, pitch: -14, zoom: 1, x: 0, y: 0, z: 0, lay: 1, clear: 0, lift: 0, sheet: 0, run: false };
 const goal = { ...E }, VIEWS = {
   front: { yaw: 0, pitch: 0, zoom: 1, apart: 0, x: 0, z: 0 }, back: { yaw: 180, pitch: 0, zoom: 1, apart: 0, x: 0, z: 0 }, side: { yaw: 14, pitch: -80, zoom: 1, apart: 0, x: 0, z: 0 },
   crown: { yaw: 66, pitch: -16, zoom: .44, apart: 0, x: 18.5, z: -1 }, apart: { yaw: 62, pitch: -16, zoom: 1, apart: 100, x: 0, z: 0 },
@@ -99,7 +116,7 @@ $('#time').oninput = e => { E.run = false; $('#run').setAttribute('aria-pressed'
 $('#apart').oninput = e => { goal.apart = +e.target.value; press(''); };
 $('#run').onclick = e => { E.run = !E.run; e.currentTarget.setAttribute('aria-pressed', E.run); };
 
-const canvas = $('#watch'), stage = $('#stage'), viewer = new Viewer(canvas);
+const canvas = $('#watch'), bar = $('#bar'), stage = $('#stage'), viewer = new Viewer(canvas);
 let held = null; const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 stage.onpointerdown = e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { held = null; stage.gap = spread(); stage.from = goal.zoom; return; } held = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, moved: 0 }; if (e.pointerType === 'mouse') stage.setPointerCapture(e.pointerId); };
@@ -107,7 +124,7 @@ stage.onpointermove = e => { if (fingers.has(e.pointerId)) fingers.set(e.pointer
 stage.onpointerup = e => { fingers.delete(e.pointerId); if (held && held.moved < 6 && viewer.rt) { const r = canvas.getBoundingClientRect(); choose(viewer.pick(e.clientX - r.left, e.clientY - r.top)); } held = null; };
 stage.onpointercancel = e => { fingers.delete(e.pointerId); held = null; };
 
-let parts = [];
+let parts = [], picked = null;
 const partOf = key => parts.find(p => p.keys.includes(key)) || (key?.startsWith('movement_') && key !== 'movement_holder' ? parts.find(p => p.no === 1) : null);
 const pair = p => p.keys[0] === 'movement' ? LAYERS[idx.movement][1].filter(k => k.startsWith('movement_') && k !== 'movement_holder') : p.keys;
 function links(p) {
@@ -116,10 +133,11 @@ function links(p) {
   return L;
 }
 function choose(key) {
-  const p = key && partOf(key), box = $('#part'); viewer.key = ''; box.hidden = !p; viewer.dimmed = p ? new Set(pair(p)) : null; if (!p) return;
+  const p = key && partOf(key), box = $('#part'); viewer.key = ''; box.hidden = !p; picked = p ? new Set(pair(p)) : null; goal.lift = p ? 1 : 0; $('#explore').classList.toggle('picked', !!p); if (!p) return;
   $('h3', box).textContent = p.name; $('.mat', box).textContent = [p.material, p.qty > 1 && `${p.qty} pieces`].filter(Boolean).join(', ');
   $('dl', box).replaceChildren(...[['Made by', p.process], ['Finish', p.finish], ...p.dims].filter(d => d[1]).flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
   $('.links', box).replaceChildren(...links(p), ...(p.sheet ? [el('a', { href: `${FILES}growing-tree-specification.pdf#page=${p.sheet + 14}`, textContent: `Sheet ${p.sheet}` })] : []));
+  box.scrollTop = 0; goal.sheet = box.offsetHeight; if (!E.lift) E.sheet = goal.sheet;
 }
 $('#unpick').onclick = () => choose(null);
 
@@ -137,7 +155,7 @@ fetch('assets/parts.json').then(r => r.json()).then(d => {
 });
 
 /* ---------- one loop ---------- */
-const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene }));
+const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
 const phases = $$('#phases p'), cards = { mechanism: $$('#mechcards li'), making: $$('#makecards li') };
 const sheets = $$('main > section'); let dayBright = false;
 const onLight = e => !!e && (e.classList.contains('paper') || e.id === 'day' && dayBright);
@@ -145,50 +163,61 @@ let shown = null, last = 0, painted = '';
 function frame(ms) {
   requestAnimationFrame(frame);
   const time = ms / 1000, dt = Math.min(.1, time - last); last = time;
-  const vh = innerHeight, tall = innerWidth < 861 && innerWidth / vh < 1.05, c = { time, tall, explore: scenes.at(-1).e.getBoundingClientRect() };
-  let S = null, seen = false, main = null;
-  for (const s of scenes) {
-    const r = s.e.getBoundingClientRect(), enter = clamp((vh - r.top) / vh); if (enter <= 0) break;
+  // the canvas keeps its height while a phone's address bar comes and goes, so nothing jumps
+  const vh = canvas.clientHeight, c = { time, tall: phone.matches };
+  let S = null, seen = false, main = null, direct = false; const R = scenes.map(s => s.e.getBoundingClientRect());
+  // Words never travel over the watch. They stand still, and fade out before the next scene's words fade in;
+  // where a solid section is next, it slides over the words and the watch together.
+  scenes.forEach((s, i) => {
+    s.p = R[i].height > vh * 1.2 ? clamp(-R[i].top / (R[i].height - vh)) : 0;
+    if (!s.pin) return;
+    const come = s.alone[0] ? 1 : clamp(((vh - R[i].top) / vh - .78) / .2), go = s.alone[1] ? 1 : 1 - clamp((vh - R[i + 1].top) / vh / .3);
+    const o = R[i].bottom > 0 && R[i].top < vh ? Math.min(come, go) : 0;
+    if (o !== s.o) s.pin.style.opacity = s.o = o; if (o) tell(s);
+  });
+  for (const [i, s] of scenes.entries()) {
+    const r = R[i], enter = clamp((vh - r.top) / vh); if (enter <= 0) break;
     const near = r.bottom > 0; seen ||= near; if (!near && !S && s !== scenes.at(-1)) { S = 'skip'; continue; }
-    const p = r.height > vh * 1.2 ? clamp(-r.top / (r.height - vh)) : 0;
-    if (near) { s.p = p; if (enter > .5) main = s; }
-    if (s.name === 'explore' && near) held || relax(dt);
-    const v = s.fn(p, c); S = !S || S === 'skip' || s.name === 'explore' || s.name === 'mechanism' ? v : blend(S, v, ease(enter));
+    if (near && enter > .5) main = s;
+    if (s.name === 'explore' && near) { held || relax(dt); direct = true; }
+    c.box = s.box.getBoundingClientRect(); c.top = r.top; c.high = r.height;
+    const v = s.fn(s.p, c); S = !S || S === 'skip' || s.name === 'explore' || s.name === 'mechanism' ? v : blend(S, v, ease(enter));
   }
-  $('#watch').style.visibility = seen ? '' : 'hidden';
-  if (main) tell(main, c);
-  $('#bar').classList.toggle('dark', onLight(sheets.find(e => { const r = e.getBoundingClientRect(); return r.top <= 28 && r.bottom > 28; })));
+  const under = sheets.find(e => { const r = e.getBoundingClientRect(); return r.top <= 28 && r.bottom > 28; });
+  bar.classList.toggle('dark', onLight(under)); bar.classList.toggle('full', !under || !under.querySelector('.pin'));
   if (!seen || !S || S === 'skip' || !viewer.rt) return;
   if (held) relax(dt);
   // ease towards where the page wants the camera, so a scroll wheel does not jerk the watch
-  const jump = !shown || c.jumped !== undefined, k = still.matches || main?.name === 'explore' ? 1 : 1 - Math.exp(-dt * 8);
+  const jump = !shown || c.jumped !== undefined, k = still.matches || direct ? 1 : 1 - Math.exp(-dt * 8);
   shown = jump || Math.abs(S.h - shown.h) > 14 ? S : blend(shown, S, k);
   const bg = `rgb(${shown.bg.map(v => v.toFixed(1)).join()})`; if (bg !== painted) $('#sky').style.background = painted = bg;
+  viewer.dimmed = direct ? picked : null;                     // a chosen part stands out only where it was chosen
   viewer.draw(shown);
 }
 function relax(dt) {
   if (E.run) { goal.h = goal.h >= 30 ? 6 : goal.h + dt * 24 / 14; if (goal.h >= 30) { goal.h -= 24; E.h -= 24; } $('#time').value = goal.h; }
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 7);
-  for (const n of ['h', 'yaw', 'pitch', 'zoom', 'apart', 'x', 'y', 'z']) E[n] = Math.abs(goal[n] - E[n]) < .002 ? goal[n] : mix(E[n], goal[n], n === 'h' && E.run ? 1 : k);
-  $('#explore .intro').classList.toggle('away', goal.apart > 25 || goal.zoom < .8);
+  goal.clear = goal.apart > 25 || goal.zoom < .8 || phone.matches && goal.lift ? 1 : 0;
+  for (const n of ['h', 'yaw', 'pitch', 'zoom', 'apart', 'x', 'y', 'z', 'clear', 'lift', 'sheet']) E[n] = Math.abs(goal[n] - E[n]) < .002 ? goal[n] : mix(E[n], goal[n], n === 'h' && E.run ? 1 : k);
+  $('#explore .intro').classList.toggle('away', !!goal.clear);
   $('#timeout').textContent = clock(goal.h); $('#apartout').textContent = `${Math.round(goal.apart)}%`;
 }
 let told = '';
-function tell(s, c) {
-  if (s.name === 'hero' && viewer.rt) { const h = local(), t = `It is ${clock(h)} where you are. The tree is ${Math.round(100 * grow(h))}% grown.`; if (t !== told) $('#now').textContent = told = t; }
+function tell(s) {
+  if (s.name === 'hero' && viewer.rt) { const h = local(), t = `At ${clock(h)}, your time, the tree is ${Math.round(100 * grow(h))}% grown.`; if (t !== told) $('#now').textContent = told = t; }
   if (s.name === 'day') {
     const h = 6 + 24 * clamp((s.p - .03) / .94), g = Math.round(100 * grow(h)), [r, gg, b] = sky(h);
-    $('#clock').textContent = clock(h); $('#grown').textContent = `${g}% grown, trunk raised ${(5 * grow(h)).toFixed(1)} mm`; curveTo(h);
+    $('#clock').textContent = clock(h); $('#grown').replaceChildren(el('span', { textContent: `${g}% grown` }), el('span', { textContent: `Trunk raised ${(5 * grow(h)).toFixed(1)} mm` })); curveTo(h);
     dayBright = .3 * r + .59 * gg + .11 * b > 118; s.e.style.setProperty('--dayink', dayBright ? '#16130f' : '#f6f2ea');
     let on = 0; phases.forEach((p, i) => { if (h >= +p.dataset.from - .01) on = i; }); phases.forEach((p, i) => p.classList.toggle('on', i === on));
   }
-  const L = cards[s.name]; if (L) { const on = Math.min(L.length - 1, Math.floor(s.p * L.length)); L.forEach((li, i) => li.classList.toggle('on', i === on)); }
+  const L = cards[s.name]; if (L) { const on = Math.min(L.length - 1, Math.floor(s.p * L.length)); if (s.on !== on) { s.on = on; L.forEach((li, i) => li.classList.toggle('on', i === on)); $('.count', s.e).textContent = `${on + 1} of ${L.length}`; } }
 }
 
 phases[0].classList.add('on'); Object.values(cards).forEach(L => L[0].classList.add('on')); curveTo(6);
 addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
-const bar = $('#load i');
-viewer.load('assets/model/', f => { bar.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); born = performance.now() / 1000; })
+const loaded = $('#load i');
+viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); born = performance.now() / 1000; })
   .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'The live 3D watch needs WebGL 2, which this browser does not offer. The film and photographs below show the same model.'; });
 window.watch = { viewer, SCENES, E, goal };

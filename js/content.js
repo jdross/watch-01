@@ -1,15 +1,15 @@
 // The words and lists on the page. Figures come from the specification, revision F.
 
 export const MAKING = [
-  { layers: ['movement'], title: 'Start with a proven movement', text: 'A Sellita SW300-1 automatic, 3.6 mm thick and beating at 28,800 an hour, sits in a brass holder. The tree is a module added on top, so the timekeeping stays standard and serviceable.', how: 'Holder: milled and turned brass, black rhodium' },
+  { layers: ['movement'], title: 'Start with a proven movement', text: 'A Sellita SW300-1 automatic, 3.6 mm thick and beating at 28,800 an hour, sits in a brass holder. The tree is a module on top, so the timekeeping stays standard.', how: 'Holder: milled and turned brass, black rhodium' },
   { layers: ['plate', 'drive'], title: 'The module plate', text: 'It locates on the holes meant for a dial, so the movement needs no new ones. The reduction wheel sits on a fixed stud.', how: 'Milled brass, 0.45 mm thick' },
   { layers: ['cam'], title: 'The 24-hour cam', text: 'The whole growth program is one closed groove, 0.62 mm wide. Its walls stay bare and polished for the roller.', how: 'Beryllium copper, groove polished to Ra 0.1' },
   { layers: ['bridge'], title: 'The tree bridge', text: 'The backbone of the module. It carries the slideway and the two fixed racks.', how: 'Milled brass, slot and racks cut by wire erosion' },
   { layers: ['slide', 'roller'], title: 'Slide, arbors and roller', text: 'The slide wings are 0.12 mm thick. Two arbors stand in it, flattened on one side so that every pinion turns with them.', how: 'Hardened steel arbors on 0.12 mm pivots, ruby roller' },
-  { layers: BOUGHS(), title: 'Fifteen moving pieces, eight layers', text: 'Seven pairs of boughs and a center shoot, 0.12 mm thick, with 254 leaves between them. Each layer has its own guide plate, 0.19 mm deep. The layers clear each other by 0.07 mm.', how: 'Titanium, cut by femtosecond laser and gold coated. Guide plates grown in nickel by UV-LIGA' },
+  { layers: BOUGHS(), title: 'Fifteen moving pieces', text: 'Seven pairs of boughs and a center shoot, 0.12 mm thick, carry 254 leaves. The layers clear each other by 0.07 mm.', how: 'Titanium, laser cut and gold coated, in nickel guide plates' },
   { layers: ['trunk'], title: 'The trunk', text: 'Twisting strands of bark, up to 0.15 mm in relief. It is the front plate of the carriage and travels with it.', how: '18k rose gold, engraved by hand' },
   { layers: ['roots'], title: 'Earth and roots', text: 'The roots are let into a black steel plate and welded from behind. The trunk slides 0.05 mm behind them.', how: '18k rose gold, engraved by hand' },
-  { layers: ['ring', 'hands'], title: 'Ring and hands', text: 'The ring carries the only lettering on the front, L\u2019dor v\u2019dor: from generation to generation. The hands are slim so the tree stays in view.', how: 'Yellow gold letters inlaid in blackened silver, white gold hands' },
+  { layers: ['ring', 'hands'], title: 'Ring and hands', text: 'The ring carries the only lettering on the front, L\u2019dor v\u2019dor: from generation to generation. The hands are slim, to keep the tree in view.', how: 'Yellow gold letters inlaid in blackened silver, white gold hands' },
   { layers: ['case', 'bezel', 'glass'], title: 'Into the case, from the front', text: 'The finished module drops in through the front, and the bezel screws down over it. The joint is meant to show only as a hairline.', how: '316L steel, mirror polished by hand' },
   { layers: ['back'], title: 'The back', text: 'Six screws, sunk below the surface. The same words are engraved around the window in Hebrew: \u05dc\u05d3\u05d5\u05e8 \u05d5\u05d3\u05d5\u05e8.', how: '316L steel, engraved on five axes, smoked sapphire' },
 ];

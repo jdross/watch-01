@@ -29,17 +29,21 @@
 <main id="top">
 
 <section class="scene hero" data-scene="hero">
+  <div class="pin">
   <div class="words">
     <h1>A tree that grows with the day</h1>
-    <p>An automatic watch with one complication. A gold tree rises out of its roots from six in the morning, stands full at six in the evening, and withdraws overnight.</p>
+    <p>An automatic watch with one complication. A gold tree rises from its roots at six in the morning, stands full at six in the evening, and withdraws overnight.</p>
     <p class="now" id="now" aria-live="off">Loading the watch</p>
   </div>
+  <i class="box"></i>
   <div class="load" id="load"><i></i></div>
+  </div>
 </section>
 
 <section class="scene day" id="day" data-scene="day" style="--len:4.6" aria-label="Twenty-four hours of the tree">
   <div class="pin">
     <div class="clock"><b id="clock">06:00</b><span id="grown">Resting</span></div>
+    <i class="box"></i>
     <div class="phases" id="phases">
       <p data-from="6">At six only the young crown shows. The trunk is down behind the roots.</p>
       <p data-from="8.5">The trunk climbs. Seven pairs of boughs slide out of it, each along its own arc.</p>
@@ -57,21 +61,22 @@
   <div class="wrap filmgrid">
     <div>
       <h2>Forty seconds, no sound</h2>
-      <p>A day of growth, the watch taken apart and put back together, and the mechanism running on its own. Every frame is rendered from the same model you can turn over below.</p>
-      <button id="play" class="btn" type="button">Play the film</button>
+      <p>A day of growth, the watch taken apart and put back together, and the mechanism running on its own. Every frame is rendered from the model you can take apart below.</p>
+      <div class="btns"><button id="play" class="btn" type="button">Play</button><button id="full" class="btn line" type="button">Full screen</button></div>
     </div>
-    <video id="movie" src="assets/film/growing-tree.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline loop preload="none" controls aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
+    <video id="movie" src="assets/film/growing-tree.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline loop preload="none" aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
   </div>
 </section>
 
 <section class="scene steps" id="mechanism" data-scene="mechanism" style="--len:5.6" aria-label="How it runs">
   <div class="pin">
-    <h2>How it runs</h2>
+    <div class="head"><h2>How it runs</h2><p class="count" aria-hidden="true"></p></div>
+    <i class="box"></i>
     <ol class="cards" id="mechcards">
-      <li><h3>One turn a day</h3><p>Two pairs of gears take the drive from the hour wheel, 28 teeth to 42, then 30 to 40. The cam wheel turns at half the speed of the hour hand: once in 24 hours.</p></li>
-      <li><h3>The day is cut into a groove</h3><p>A ruby roller, 0.6 mm across, rides in the groove. The groove runs from 8 mm out to 3 mm out and back, so it lifts and lowers the tree. It drives both ways, so there is no return spring.</p></li>
+      <li><h3>One turn a day</h3><p>Two pairs of gears, 28 teeth to 42 and 30 to 40, slow the hour wheel by half. The cam turns once in 24 hours.</p></li>
+      <li><h3>The day is cut into a groove</h3><p>A ruby roller, 0.6 mm across, rides in the groove as it runs from 8 mm out to 3 mm and back. It drives the tree both up and down, so there is no return spring.</p></li>
       <li><h3>The slide climbs 5 mm</h3><p>As the slide rises, a pinion on each side rolls up a fixed rack in the bridge. Each arbor makes 2.65 turns between dawn and evening.</p></li>
-      <li><h3>Each bough at its own pace</h3><p>Every pair has its own pinion, from 14 teeth to 19. The upper boughs travel 7 mm and the lowest 9.5 mm, through curved channels cut in eight stacked plates. The center shoot rises 10 mm.</p></li>
+      <li><h3>Each bough at its own pace</h3><p>Every pair has its own pinion, from 14 teeth to 19. The upper boughs travel 7 mm and the lowest 9.5 mm, through curved channels in stacked plates.</p></li>
       <li><h3>All you see is the tree</h3><p>The carved trunk and roots cover the drive. The hands turn on a fixed tube 0.7 mm across, and the tree passes behind them on both sides.</p></li>
     </ol>
   </div>
@@ -79,7 +84,8 @@
 
 <section class="scene steps" id="making" data-scene="making" style="--len:9.5" aria-label="How it is made">
   <div class="pin">
-    <h2>How it is made</h2>
+    <div class="head"><h2>How it is made</h2><p class="count" aria-hidden="true"></p></div>
+    <i class="box"></i>
     <ol class="cards" id="makecards"></ol>
   </div>
 </section>
@@ -105,6 +111,7 @@
 <section class="scene explore" id="explore" data-scene="explore" aria-label="Take it apart">
   <div class="stagearea" id="stage"></div>
   <div class="intro"><h2>Take it apart</h2><p>Drag to turn it. Tap a part to see what it is made of and get its files.</p></div>
+  <i class="box"></i>
   <aside id="part" hidden>
     <button type="button" class="close" id="unpick" aria-label="Clear selection">&#215;</button>
     <h3></h3><p class="mat"></p><dl></dl><div class="links"></div>
