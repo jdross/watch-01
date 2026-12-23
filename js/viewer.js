@@ -198,6 +198,8 @@ export class Viewer {
     this.fit(); this.compare();
     // build the shaders in the background where the browser can, then draw once, so the first visible frame is not late
     this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam);
+    const first = new T.Scene().add(...[this.depthMat, this.sieve].map(m => { const o = new T.Mesh(this.meshes[0].light, m); o.frustumCulled = false; return o; }));
+    this.r.setRenderTarget(this.shadow); await this.r.compileAsync(first, this.light); this.r.render(first, this.light);
   }
 
   // Some graphics drivers answer every depth comparison with "in shadow", which turns the whole watch dark.
