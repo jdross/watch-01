@@ -1,14 +1,14 @@
 // The words and lists on the page. Figures come from the specification, revision F.
 
 export const MAKING = [
-  { layers: ['movement'], title: 'First, the movement', text: 'A Swiss automatic, the Sellita SW300-1, 3.6 mm thick and beating 28,800 times an hour. It keeps the time. Everything above it keeps the tree.', how: 'Holder: milled and turned brass, black rhodium' },
-  { layers: ['plate', 'drive'], title: 'The module plate', text: 'The ground the tree is planted in. It takes the place of the dial, and the first wheel of the drive turns on a stud fixed to it.', how: 'Milled brass, 0.45 mm thick' },
-  { layers: ['cam'], title: 'The 24-hour cam', text: 'A whole day, written as one closed groove 0.62 mm wide. Its walls are left bare and polished, so the roller glides.', how: 'Beryllium copper, groove polished to Ra 0.1' },
-  { layers: ['bridge'], title: 'The tree bridge', text: 'The backbone of the module. It carries the slideway and the two fixed racks.', how: 'Milled brass, slot and racks cut by wire erosion' },
-  { layers: ['slide', 'roller'], title: 'Slide, arbors and roller', text: 'The slide wings are 0.12 mm thick. Two arbors stand in it, flattened on one side so that every pinion turns with them.', how: 'Hardened steel arbors on 0.12 mm pivots, ruby roller' },
-  { layers: BOUGHS(), title: 'Fifteen moving pieces', text: 'Seven pairs of boughs and a center shoot, 0.12 mm thick, carry 254 leaves. The layers clear each other by 0.07 mm.', how: 'Titanium, laser cut and gold coated, in nickel guide plates' },
-  { layers: ['trunk'], title: 'The trunk', text: 'Twisting strands of bark, up to 0.15 mm in relief. It rises and falls with the boughs it carries.', how: '18k rose gold, engraved by hand' },
-  { layers: ['roots'], title: 'Earth and roots', text: 'The roots are let into a black steel plate and welded from behind. The trunk slides 0.05 mm behind them.', how: '18k rose gold, engraved by hand' },
+  { layers: ['movement'], title: 'First, the movement', text: 'A Swiss automatic, the Sellita SW300-1. It keeps the time. Everything above it keeps the tree.', how: 'Holder: milled and turned brass, black rhodium' },
+  { layers: ['plate', 'drive'], title: 'The module plate', text: 'The ground the tree is planted in. It takes the place of the dial, and the first wheel of the drive turns on a stud fixed to it.', how: 'Milled brass' },
+  { layers: ['cam'], title: 'The 24-hour cam', text: 'A whole day, written as one unbroken groove. Its walls are left bare and polished, so the ruby glides.', how: 'Beryllium copper, polished groove' },
+  { layers: ['bridge'], title: 'The tree bridge', text: 'The backbone. It holds the path the trunk will climb, straight and true.', how: 'Milled brass, slot and racks cut by wire erosion' },
+  { layers: ['slide', 'roller'], title: 'Slide, arbors and roller', text: 'The part that rises. It carries the ruby below and the boughs above, and turns one motion into many.', how: 'Hardened steel arbors, ruby roller' },
+  { layers: BOUGHS(), title: 'Fifteen moving pieces', text: 'Seven pairs of boughs and a single shoot at the crown, each finer than a sheet of card. They pass over one another like leaves in still air, and never touch.', how: 'Titanium, laser cut and gold coated, in nickel guide plates' },
+  { layers: ['trunk'], title: 'The trunk', text: 'Strands of bark twist upward, cut deep enough to hold a shadow. It rises and falls with the boughs it carries.', how: '18k rose gold, engraved by hand' },
+  { layers: ['roots'], title: 'Earth and roots', text: 'The roots are let into a black steel plate and welded from behind. The trunk rises from behind them, as if out of the ground.', how: '18k rose gold, engraved by hand' },
   { layers: ['ring', 'hands'], title: 'Ring and hands', text: 'The only words on the front sit at six o\u2019clock: L\u2019dor V\u2019dor. The hands are slim, and leave the stage to the tree.', how: 'Yellow gold letters inlaid in blackened silver, white gold hands' },
   { layers: ['case', 'bezel', 'glass'], title: 'Into the case, from the front', text: 'Everything enters through the front. The bezel screws down over it, and the joint is drawn as fine as a hairline.', how: '316L steel, mirror polished by hand' },
   { layers: ['back'], title: 'The back', text: 'Six screws, sunk below the surface. Around the window, where only the wearer knows them, the same words in Hebrew: \u05dc\u05d3\u05d5\u05e8 \u05d5\u05d3\u05d5\u05e8.', how: '316L steel, engraved on five axes, smoked sapphire' },
