@@ -22,12 +22,22 @@ const FINISH = {
   rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
 };
 
+const PASSES = devicePixelRatio > 2 ? 2 : 3;       // looks at each moving frame, see sample()
 const VERT = `centroid out vec3 wp,wn,op;
 void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;op=position;wn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 
-const COMMON = `precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;
+const COMMON = `precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2D;
 centroid in vec3 wp,wn,op;out vec4 o;
-uniform sampler2DArray env;uniform sampler2DShadow shadow;uniform mat4 lm;
+uniform sampler2DArray env;uniform mat4 lm;
+#ifdef PLAIN
+uniform sampler2D shadow;     // where the graphics driver cannot compare depths itself (see start-up test in load)
+float lit(vec3 p){vec2 t=p.xy*vec2(textureSize(shadow,0))-.5,f=fract(t);ivec2 i=ivec2(floor(t));
+ #define D(x,y) step(p.z,texelFetch(shadow,i+ivec2(x,y),0).r)
+ return mix(mix(D(0,0),D(1,0),f.x),mix(D(0,1),D(1,1),f.x),f.y);}
+#else
+uniform sampler2DShadow shadow;
+float lit(vec3 p){return texture(shadow,p);}
+#endif
 uniform vec3 eye,ld,amb;uniform float er,keyGain,occGain,texel,bias,soft,fade,dim,seed;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
 vec3 E(vec3 d,float ro){float c=cos(-er),s=sin(-er);d=vec3(c*d.x-s*d.y,s*d.x+c*d.y,d.z);
@@ -52,8 +62,8 @@ void main(){
  if(soft>0.){vec3 bx=dFdx(N),by=dFdy(N);ro=min(1.,sqrt(ro*ro+min(.12,.6*(dot(bx,bx)+dot(by,by)))));}
  float nv=clamp(dot(N,V),.02,1.);
  vec3 s=(lm*vec4(wp+N*.02,1.)).xyz*.5+.5;s.z-=bias;float vis=0.;
- if(soft>0.){float a=6.2831853*hash(gl_FragCoord.xy+3.),c=cos(a),q=sin(a);for(int i=0;i<8;i++)vis+=texture(shadow,s+vec3(mat2(c,q,-q,c)*TAP[i]*soft*texel,0.));vis/=8.;}
- else vis=texture(shadow,s);
+ if(soft>0.){float a=6.2831853*hash(gl_FragCoord.xy+3.),c=cos(a),q=sin(a);for(int i=0;i<8;i++)vis+=lit(s+vec3(mat2(c,q,-q,c)*TAP[i]*soft*texel,0.));vis/=8.;}
+ else vis=lit(s);
  float nl=dot(N,ld);if(nl<.02)vis*=smoothstep(-.12,.02,nl);
  vec3 F0=mix(vec3(.04),col,metal);
  vec4 r=ro*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a4+r.zw;
@@ -143,7 +153,7 @@ export class Viewer {
     this.r.setPixelRatio(1);
     this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.cam = new T.PerspectiveCamera(24, 1, 8, 700); this.light = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10);
-    this.key = this.sceneKey = ''; this.samples = 0; this.turned = this.melt = this.rested = this.fresh = false; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES; this.passes = 3;
+    this.key = this.sceneKey = ''; this.samples = 0; this.turned = this.melt = this.rested = this.fresh = false; this.scale = 1; this.budget = REST_SAMPLES; this.passes = PASSES;
     this.dimmed = null;
   }
 
@@ -180,9 +190,21 @@ export class Viewer {
       vec3 tm(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
       void main(){vec4 c=k<1.?mix(texture(t0,v),texture(t,v),k):texture(t,v);float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
        vec3 x=c.rgb/a*.806*gain;x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));x+=(h(gl_FragCoord.xy)-.5)*1.5/255.;o=vec4(clamp(x,0.,1.)*a,a);}` });
-    this.fit();
+    this.fit(); this.compare();
     // build the shaders in the background where the browser can, then draw once, so the first visible frame is not late
     this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam);
+  }
+
+  // Some graphics drivers answer every depth comparison with "in shadow", which turns the whole watch dark.
+  // Ask one whose answer is known, and compare in the shader where it comes back wrong.
+  compare() {
+    const { r } = this, one = new T.WebGLRenderTarget(1, 1), px = new Uint8Array(4);
+    const ask = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: QUAD, depthTest: false, depthWrite: false, uniforms: { shadow: this.u.shadow }, fragmentShader: 'precision highp sampler2DShadow;in vec2 v;out vec4 o;uniform sampler2DShadow shadow;void main(){o=vec4(texture(shadow,vec3(v,.5)));}' });
+    r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear();
+    this.quad.material = ask; r.setRenderTarget(one); r.render(this.quadScene, this.quadCam); r.readRenderTargetPixels(one, 0, 0, 1, 1, px); one.dispose(); ask.dispose();
+    this.plain = px[0] < 128; if (!this.plain) return;
+    const d = this.shadow.depthTexture; d.compareFunction = null; d.minFilter = d.magFilter = T.NearestFilter; d.dispose(); this.shadow.dispose();
+    for (const m of [...Object.values(this.mats), ...this.strap.map(o => o.material)]) { m.defines = { ...m.defines, PLAIN: '' }; m.needsUpdate = true; }
   }
 
   /** The movement, the back and what the tree hides. */
@@ -232,7 +254,8 @@ export class Viewer {
   fit() {
     this.stale = false;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;
-    const d = Math.min(2, devicePixelRatio || 1) * this.scale, W = Math.round(w * d), H = Math.round(h * d);
+    // up to two pixels a point, and towards three on a phone, whose screen shows the difference
+    const d = Math.min(devicePixelRatio || 1, Math.max(2, Math.min(3, Math.sqrt(2.2e6 / (w * h))))) * this.scale, W = Math.round(w * d), H = Math.round(h * d);
     if (W === this.W && H === this.H) return;
     this.W = W; this.H = H; this.r.setSize(W, H, false);
     this.rt?.dispose(); this.acc?.dispose(); this.next?.dispose(); this.up?.dispose();
@@ -265,7 +288,7 @@ export class Viewer {
         if (this.samples >= this.budget) { [this.acc, this.up] = [this.up, this.acc]; this.melt = false; }
         this.samples = 0;
       }
-      this.sample(s, this.samples, true); if (this.samples < this.budget) this.sample(s, this.samples, true);
+      this.sample(s, this.samples, true); if (this.passes > 1 && this.samples < this.budget) this.sample(s, this.samples, true);
       if (this.samples >= this.budget) { this.rested = true; this.upHour = h; }
     }
     const f = this.finish.uniforms, x = Math.max(0, Math.min(1, (this.samples - 8) / Math.max(1, this.budget - 8)));
@@ -276,22 +299,19 @@ export class Viewer {
     return true;
   }
 
-  // A device that cannot keep up gets fewer looks a frame, and only then a slightly lower resolution. If fewer looks make
-  // no difference, the browser itself is holding the frames back, as a phone does on Low Power Mode, and they return.
+  // A device that cannot keep up gets fewer looks a frame, then a slightly lower resolution. If neither makes a difference,
+  // the browser itself is holding the frames back, as a phone does on Low Power Mode, and full quality returns for good.
   pace() {
     const now = performance.now(), dt = now - (this.last || now); this.last = now;
     if (dt <= 0 || dt > 400 || this.settled) return;
     const t = this.tally ??= []; if (t.push(dt) < 24) return;
     const mid = t.sort((a, b) => a - b)[12]; this.tally = null;
-    if (this.tried) {                                                       // the last step down: did it help?
-      if (mid > this.tried.mid * .85) { Object.assign(this, { passes: this.tried.passes, scale: this.tried.scale, settled: mid < 45 }); this.resize(); }
-      this.tried = null; if (mid < 22) return;
-      if (this.settled) return;
-    }
-    if (mid < 22) return;
-    if (this.passes > 1) { this.tried = { mid, passes: this.passes, scale: this.scale }; this.passes = 1; }
-    else if (this.scale === 1 && mid > 30) { this.tried = { mid, passes: 1, scale: 1 }; this.scale = .8; this.resize(); }
-    else this.settled = true;
+    if (mid < 22) { this.tried = null; return; }                            // keeping up
+    if (!this.tried) { this.tried = mid; this.passes = 1; return; }
+    const helped = mid < this.tried * .85;
+    if (this.scale < 1 || mid < 30 && helped) this.settled = true;
+    if (this.scale < 1 && !helped) { this.passes = PASSES; this.scale = 1; this.resize(); }
+    else if (!this.settled) { this.scale = .8; this.resize(); }
   }
 
   place(s) {
@@ -345,7 +365,7 @@ export class Viewer {
       if (!resting) u.seed.value = k * 1.37;
       cam.setViewOffset(this.W, this.H, (still ? 0 : halton(n, 2) - .5) - s.sx * this.W, (still ? 0 : halton(n, 3) - .5) - s.sy * this.H, this.W, this.H);
       r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
-      // a running average, written from one target into the other: adding up by blending came out dark in Safari
+      // a running average, written from one target into the other, so nothing depends on blending into wide-range colour
       [this.acc, this.next] = [this.next, this.acc];
       this.add.uniforms.before.value = this.next.texture; this.add.uniforms.share.value = 1 / (this.samples + 1);
       this.quad.material = this.add; r.setRenderTarget(this.acc); r.render(this.quadScene, this.quadCam);
