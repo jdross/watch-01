@@ -61,6 +61,8 @@ if (matchMedia('(hover:hover)').matches && !still.matches) addEventListener('poi
 // The clock counts only while the hero is on screen, so nobody arrives to find it already over.
 const GROW = 2.9, HOLD = .6, SETTLE = 1.7, OPENING = .3 + GROW + HOLD + SETTLE;
 let played = 0;
+const lines = $$('.hero [data-at]');                 // the words arrive with the tree: the second as the boughs spread, the name at full height
+if (!still.matches) lines.forEach(e => e.classList.add('wait'));
 const opening = t => {
   if (still.matches || t >= OPENING) return local();
   if ((t -= .3) < GROW) return 6 + 12 * mix(clamp(t / GROW), ease(t / GROW), .5);
@@ -68,7 +70,7 @@ const opening = t => {
 };
 const SCENES = {
   hero(p, c) {
-    if (viewer.rt && played < OPENING) played += c.dt;
+    if (viewer.rt && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.remove('wait'); }); }
     const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
     return frameIn(c.box, [46, 50], view({ h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
   },
@@ -226,5 +228,5 @@ addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
 const loaded = $('#load i');
 viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); })
-  .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
+  .catch(e => { console.error(e); document.body.classList.add('no3d'); lines.forEach(e => e.classList.remove('wait')); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
 window.watch = { viewer, SCENES, E, goal };
