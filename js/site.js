@@ -20,7 +20,7 @@ $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
 reel.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); slide(d); } };
 const send = $('#send'), sent = $('#sent'), address = document.documentElement.dataset.share || $('link[rel=canonical]')?.href || location.origin + location.pathname;
 send.onclick = async () => {                     // the phone's own share sheet; elsewhere the link is copied, or shown to copy
-  try { return await navigator.share({ title: 'L\u2019dor V\u2019dor', text: 'It began with a single root. And through time, the branches grow.', url: address }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { return await navigator.share({ title: 'L\u2019dor V\u2019dor', text: 'It began with a single root. Through time, branches grow.', url: address }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(address); sent.textContent = 'Link copied.'; } catch { sent.textContent = address; }
 };
 const movie = $('#movie');                       // plays only when asked, and stops when it leaves the screen
@@ -109,7 +109,7 @@ const SCENES = {
   explore(p, c) {
     const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);
     // the words above give way when the watch comes apart, and a part's sheet covers the controls on a phone
-    const top = mix(b.top, c.top + bar.offsetHeight, E.clear), base = c.tall ? mix(b.bottom, c.top + c.high - E.sheet - 8, E.lift) : b.bottom;
+    const top = mix(b.top, c.top + 12, E.clear), base = c.tall ? mix(b.bottom, c.top + c.high - E.sheet - 8, E.lift) : b.bottom;
     return frameIn({ left: b.left, width: b.width, top, height: base - top }, [45 * size, 51 * size], view({ h: E.h, off, yaw: E.yaw, pitch: E.pitch, gain: 1 + .3 * a, roll: c.tall ? E.apart * .9 * E.lay : 0, dist: 150, x: E.x, y: E.y, z: E.z + 4 * a, env: 6 + (E.yaw % 360) * .16, rotor: E.yaw * .4 + 20 }));
   },
 };
@@ -133,7 +133,7 @@ $('#time').oninput = e => { E.run = false; $('#run').setAttribute('aria-pressed'
 $('#apart').oninput = e => { goal.apart = +e.target.value; press(''); };
 $('#run').onclick = e => { E.run = !E.run; e.currentTarget.setAttribute('aria-pressed', E.run); };
 
-const canvas = $('#watch'), bar = $('#bar'), stage = $('#stage'), viewer = new Viewer(canvas);
+const canvas = $('#watch'), stage = $('#stage'), viewer = new Viewer(canvas);
 let held = null; const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 stage.onpointerdown = e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { held = null; stage.gap = spread(); stage.from = goal.zoom; return; } held = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, moved: 0 }; if (e.pointerType === 'mouse') stage.setPointerCapture(e.pointerId); };
@@ -174,8 +174,6 @@ fetch('assets/parts.json').then(r => r.json()).then(d => {
 /* ---------- one loop ---------- */
 const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
 const phases = $$('#phases p'), cards = { mechanism: $$('#mechcards li'), making: $$('#makecards li') };
-const sheets = $$('main > section'); let dayBright = false;
-const onLight = e => !!e && (e.classList.contains('paper') || e.id === 'day' && dayBright);
 let shown = null, last = 0, painted = '';
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -201,8 +199,6 @@ function frame(ms) {
     c.box = s.box.getBoundingClientRect(); c.top = r.top; c.high = r.height;
     const v = s.fn(s.p, c); S = !S || S === 'skip' || s.alone[0] ? v : blend(S, v, ease(enter));
   }
-  const under = sheets.find(e => { const r = e.getBoundingClientRect(); return r.top <= 28 && r.bottom > 28; });
-  bar.classList.toggle('dark', onLight(under)); bar.classList.toggle('full', !under || !under.querySelector('.pin'));
   if (!seen || !S || S === 'skip' || !viewer.rt) return;
   if (held) relax(dt);
   // ease towards where the page wants the camera, so a scroll wheel does not jerk the watch
@@ -224,7 +220,7 @@ function tell(s) {
   if (s.name === 'day') {
     const h = 6 + 24 * clamp((s.p - .03) / .94), [r, gg, b] = sky(h);
     $('#clock').textContent = clock(h); curveTo(h);
-    dayBright = .3 * r + .59 * gg + .11 * b > 118; s.e.style.setProperty('--dayink', dayBright ? '#16130f' : '#f6f2ea');
+    s.e.style.setProperty('--dayink', .3 * r + .59 * gg + .11 * b > 118 ? '#16130f' : '#f6f2ea');
     let on = 0; phases.forEach((p, i) => { if (h >= +p.dataset.from - .01) on = i; }); phases.forEach((p, i) => p.classList.toggle('on', i === on));
   }
   const L = cards[s.name]; if (L) { const on = Math.min(L.length - 1, Math.floor(s.p * L.length)); if (s.on !== on) { s.on = on; L.forEach((li, i) => li.classList.toggle('on', i === on)); } }
