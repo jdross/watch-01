@@ -1,10 +1,8 @@
 // The words and lists on the page. Figures come from the specification, revision F.
 
+// What the tree is set upon, in place before the first step.
+export const GROUND = ['movement', 'plate', 'drive', 'cam', 'bridge', 'slide', 'roller'];
 export const MAKING = [
-  { layers: ['movement', 'plate', 'drive'], title: 'The ground', text: 'Every tree needs somewhere to stand. This plate lies where a dial would be, and the first wheel of the drive turns above it.', how: 'Milled brass' },
-  { layers: ['cam'], title: 'The 24-hour cam', text: 'A whole day, written as one unbroken groove. Its walls are left bare and polished, so the ruby glides.', how: 'Beryllium copper, polished groove' },
-  { layers: ['bridge'], title: 'The tree bridge', text: 'The backbone. It holds the path the trunk will climb, straight and true.', how: 'Milled brass, slot and racks cut by wire erosion' },
-  { layers: ['slide', 'roller'], title: 'Slide, arbors and roller', text: 'The part that rises. It carries the ruby below and the boughs above, and turns one motion into many.', how: 'Hardened steel arbors, ruby roller' },
   { layers: BOUGHS(), title: 'Fifteen moving pieces', text: 'Seven pairs of boughs and a single shoot at the crown, each finer than a sheet of card. They pass over one another like leaves in still air, and never touch.', how: 'Titanium, laser cut and gold coated, in nickel guide plates' },
   { layers: ['trunk'], title: 'The trunk', text: 'Strands of bark twist upward, cut deep enough to hold a shadow. It rises and falls with the boughs it carries.', how: '18k rose gold, engraved by hand' },
   { layers: ['roots'], title: 'Earth and roots', text: 'The roots are let into a black steel plate and welded from behind. The trunk rises from behind them, as if out of the ground.', how: '18k rose gold, engraved by hand' },
@@ -12,12 +10,6 @@ export const MAKING = [
   { layers: ['case', 'back', 'bezel', 'glass'], title: 'Into the case, from the front', text: 'Everything enters through the front. The bezel screws down over it, and the joint is as fine as a hairline.', how: '316L steel, mirror polished by hand' },
 ];
 function BOUGHS() { return [0, 1, 2, 3, 4, 5, 6, 7].map(k => `b${k}`); }
-
-// front to back; the figures add up to 9.40
-export const HEIGHTS = [
-  ['Front glass', .90, '#c9ced1', '#191714'], ['Hands and gaps', .59, '#f7f5f0', '#191714'], ['Tree and its drive', 3.36, '#c9835c', '#1c0f07'],
-  ['Movement', 3.60, '#2a2826', '#f3f0ea'], ['Rotor gap', .37, '#f7f5f0', '#191714'], ['Back glass', .58, '#8b9196', '#0d0c0b'],
-];
 
 export const PHOTOS = [
   ['canopy.jpg', 2160, 1350, 'The canopy, late afternoon'], ['six-morning.jpg', 1080, 1350, 'Six in the morning'], ['midday.jpg', 1080, 1350, 'Midday'], ['six-evening.jpg', 1080, 1350, 'Six in the evening'],

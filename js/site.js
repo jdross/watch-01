@@ -1,6 +1,6 @@
 import { Viewer } from './viewer.js';
 import { LAYERS, LAYER_INDEX, grow, clock, dayHour } from './motion.js';
-import { MAKING, HEIGHTS, PHOTOS, BUNDLES, GROUPS, LICENCE } from './content.js';
+import { GROUND, MAKING, PHOTOS, BUNDLES, GROUPS, LICENCE } from './content.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -12,13 +12,17 @@ const FILES = document.documentElement.dataset.files || 'design/';
 
 /* ---------- words and lists ---------- */
 $('#makecards').append(...MAKING.map(m => el('li', {}, el('h3', { textContent: m.title }), el('p', { textContent: m.text }), el('p', { className: 'how', textContent: m.how }))));
-$('#heights').append(...HEIGHTS.map(([name, h, c, t]) => { const li = el('li', {}, el('span', { textContent: name }), el('b', { textContent: h.toFixed(2) })); li.style.cssText = `--h:${h};--c:${c};--t:${t}`; return li; }));
 $('#reel').append(...PHOTOS.map(([src, w, h, text]) => el('figure', {}, el('img', { src: `assets/photos/${src}`, width: w, height: h, alt: text, loading: 'lazy' }), el('figcaption', { textContent: text }))));
 $('#bundles').append(...BUNDLES.map(([name, text, href]) => el('a', { href: /^http/.test(href) ? href : FILES + href }, el('b', { textContent: name }), el('span', { textContent: text }))));
 $('#licence').textContent = LICENCE;
 const reel = $('#reel'), slide = d => { const f = $$('figure', reel), x = reel.scrollLeft, at = f.reduce((b, e, i) => Math.abs(e.offsetLeft - f[0].offsetLeft - x) < Math.abs(f[b].offsetLeft - f[0].offsetLeft - x) ? i : b, 0); reel.scrollTo({ left: f[clamp(at + d, 0, f.length - 1)].offsetLeft - f[0].offsetLeft, behavior: still.matches ? 'auto' : 'smooth' }); };
 $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
 reel.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); slide(d); } };
+const send = $('#send'), sent = $('#sent'), address = document.documentElement.dataset.share || $('link[rel=canonical]')?.href || location.origin + location.pathname;
+send.onclick = async () => {                     // the phone's own share sheet; elsewhere the link is copied, or shown to copy
+  try { return await navigator.share({ title: 'L\u2019dor V\u2019dor', text: 'It began with a single root. And through time, the branches grow.', url: address }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(address); sent.textContent = 'Link copied.'; } catch { sent.textContent = address; }
+};
 const movie = $('#movie');                       // plays only when asked, and stops when it leaves the screen
 const toggle = () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); };
 $('#play').onclick = movie.onclick = toggle;
@@ -92,14 +96,16 @@ const SCENES = {
   },
   making(p, c) {
     const n = MAKING.length, t = clamp(p) * n, off = zeros(), fade = zeros();
+    GROUND.forEach(id => { fade[idx[id]] = 1; });
     MAKING.forEach((m, i) => m.layers.forEach((id, j) => {
-      const x = i === 0 ? 1 : clamp((t - i - j * .055 + .12) / .5), from = id === 'case' || id === 'back' ? -30 : 24;
+      const x = clamp((t - i - j * .055 + (i ? .12 : .4)) / .5), from = id === 'case' || id === 'back' ? -30 : 24;
       off[idx[id]] = (1 - out(x)) * from; fade[idx[id]] = clamp(x * 5);
     }));
     const q = ease(p);
     const whole = ease(p * 1.6 - .6);
     return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q), pitch: mix(-46, -14, q), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
   },
+  end(p, c) { return frameIn(c.box, [46, 51], view({ h: local(), yaw: -14, pitch: -12, dist: 140, env: 4 })); },
   explore(p, c) {
     const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);
     // the words above give way when the watch comes apart, and a part's sheet covers the controls on a phone
@@ -176,7 +182,7 @@ function frame(ms) {
   const time = ms / 1000, dt = Math.min(.1, time - last); last = time;
   // the canvas keeps its height while a phone's address bar comes and goes, so nothing jumps
   const vh = canvas.clientHeight, c = { time, dt, tall: phone.matches };
-  let S = null, seen = false, main = null, direct = false; const R = scenes.map(s => s.e.getBoundingClientRect());
+  let S = null, seen = false, main = null, direct = false, fixed = false; const R = scenes.map(s => s.e.getBoundingClientRect());
   // Words never travel over the watch. They stand still, and fade out before the next scene's words fade in;
   // where a solid section is next, it slides over the words and the watch together.
   scenes.forEach((s, i) => {
@@ -191,6 +197,7 @@ function frame(ms) {
     const near = r.bottom > 0; seen ||= near; if (!near && !S && s !== scenes.at(-1)) { S = 'skip'; continue; }
     if (near && enter > .5) main = s;
     if (s.name === 'explore' && near) { held || relax(dt); direct = true; }
+    if (s.name === 'end' && near) fixed = true;        // here the watch scrolls with its section
     c.box = s.box.getBoundingClientRect(); c.top = r.top; c.high = r.height;
     const v = s.fn(s.p, c); S = !S || S === 'skip' || s.alone[0] ? v : blend(S, v, ease(enter));
   }
@@ -199,7 +206,7 @@ function frame(ms) {
   if (!seen || !S || S === 'skip' || !viewer.rt) return;
   if (held) relax(dt);
   // ease towards where the page wants the camera, so a scroll wheel does not jerk the watch
-  const jump = !shown || c.jumped !== undefined, k = still.matches || direct ? 1 : 1 - Math.exp(-dt * 8);
+  const jump = !shown || c.jumped !== undefined, k = still.matches || direct || fixed ? 1 : 1 - Math.exp(-dt * 8);
   shown = jump || Math.abs(S.h - shown.h) > 14 ? S : blend(shown, S, k);
   const bg = `rgb(${shown.bg.map(v => v.toFixed(1)).join()})`; if (bg !== painted) $('#sky').style.background = painted = bg;
   viewer.dimmed = direct ? picked : null;                     // a chosen part stands out only where it was chosen
