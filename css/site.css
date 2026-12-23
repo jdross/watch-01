@@ -91,7 +91,7 @@ figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 .deck{position:relative;justify-self:center;width:min(960px,100%);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr);gap:4px 14px;align-items:center;font-size:15px}
 .views{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:10px}
 .views button,.run{border:1px solid #4a453f;background:#0807069c;border-radius:99px;padding:0 17px;min-height:44px}.views button[aria-pressed=true],.run[aria-pressed=true]{background:var(--ink);color:var(--night);border-color:var(--ink)}
-output{display:inline-block;min-width:3em;font-variant-numeric:tabular-nums}
+label[for=time]{display:flex;align-items:center;gap:.45em}output{display:block;min-width:3em;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:2px;background:#6b655d}input[type=range]::-moz-range-track{height:2px;background:#6b655d}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-10px}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
@@ -131,7 +131,7 @@ footer{background:var(--night);border-top:1px solid var(--line);padding-block:28
   .head::after,.cards::before{content:"";position:absolute;inset:100% 0 auto;height:28px;background:linear-gradient(var(--night),#08070600)}.cards::before{inset:auto 0 100%;transform:scaleY(-1)}
   .cards p{font-size:16px;line-height:1.42}.cards h3{font-size:25px;margin-bottom:8px}
   .explore{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:12px;padding:calc(var(--top) + 4px) var(--gut) 14px}
-  .explore .intro,.explore .box,.deck{grid-area:auto;width:auto}.explore .intro p{margin-top:6px;font-size:15px}
+  .explore .intro,.explore .box,.deck{grid-area:auto;width:auto}.deck{justify-self:stretch}.explore .intro p{margin-top:6px;font-size:15px}
   .deck{grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px}.deck label[for=apart]{grid-column:1}.deck #apart{grid-column:2/-1}#closer,#further{display:none}
   .views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}.views button{padding:0;font-size:14px}.run{padding:0 13px;font-size:14px}
   #part{inset:auto 0 0;width:auto;max-height:min(52%,380px);padding:20px var(--gut) 24px;background:#141210fe;overscroll-behavior:contain}#part h3{font-size:25px}
