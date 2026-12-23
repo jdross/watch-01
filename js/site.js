@@ -45,13 +45,14 @@ function curveTo(h) { const x = (h - 6) / 24 * 1000; $('#curve .done').setAttrib
 /* ---------- scenes: each returns what the camera sees at progress p (0 to 1) ---------- */
 const N = LAYERS.length, idx = LAYER_INDEX, zeros = () => Array(N).fill(0), ones = () => Array(N).fill(1);
 const NIGHT = [8, 7, 6];
-const view = o => ({ h: 18, sec: 0, rotor: 20, rush: 0, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, wide: 0, bg: NIGHT, ...o });
+const view = o => ({ h: 18, sec: 0, rotor: 20, rush: 0, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, strap: 0, wide: 0, bg: NIGHT, ...o });
 // Each scene leaves an empty box between its words. Aim the camera so that mm = [width, height] of the watch just fits
 // that box: the angle changes, never the distance, so the perspective is the same on every screen.
 const frameIn = (b, [w, h], s) => {
   const W = canvas.clientWidth, H = canvas.clientHeight, px = Math.min(b.width / w, b.height / h);
   return Object.assign(s, { fov: 2 * Math.atan(H / (2 * s.dist * px)) * 180 / Math.PI, sx: (b.left + b.width / 2) / W - .5, sy: (b.top + b.height / 2) / H - .5 });
 };
+const WORN = [46, 63];                            // the watch on its strap, in millimetres
 const hide = (...ids) => { const f = ones(); ids.forEach(i => f[idx[i]] = 0); return f; };
 const BOUGHS = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'];
 const local = () => { const d = new Date(); return dayHour(d.getHours() + d.getMinutes() / 60 + Math.floor(d.getSeconds() / 10) / 360); };   // the hands creep on every ten seconds
@@ -84,7 +85,7 @@ const SCENES = {
     if (ready && (still.matches || played >= OPENING)) invite();
     if (ready && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.add('said'); }); }
     const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
-    return frameIn(c.box, [46, 50], view({ h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
+    return frameIn(c.box, WORN, view({ strap: 1, y: -5.2, h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
   },
   day(p, c) {
     const h = 6 + 24 * clamp((p - .03) / .94), bg = sky(h);
@@ -113,7 +114,7 @@ const SCENES = {
     const whole = ease(p * 1.6 - .6);
     return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q), pitch: mix(-46, -14, q), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
   },
-  end(p, c) { return frameIn(c.box, [46, 51], view({ h: local(), yaw: -14, pitch: -12, dist: 140, env: 4 })); },
+  end(p, c) { return frameIn(c.box, WORN, view({ strap: 1, y: -5.2, h: local(), yaw: -14, pitch: -12, dist: 140, env: 4 })); },
   explore(p, c) {
     const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);
     // the words above give way when the watch comes apart, and a part's sheet covers the controls on a phone

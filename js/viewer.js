@@ -4,6 +4,7 @@
 import * as T from '../vendor/three.module.js';
 import { gunzipSync } from '../vendor/fflate.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { strap, GRAIN } from './strap.js';
 import { pose, LAYERS, LAYER_OF } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
@@ -57,6 +58,13 @@ void main(){
   vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);c+=(D*G*F+col*(1.-metal)/3.14159)*nl*vis*vec3(3.6,3.35,3.0)*keyGain;}
  o=vec4(min(c,vec3(12.))*dim,1.);}`;
 
+// leather: the metal's light, over a fine grain, with the soft sheen that shows at its edges
+const VERT_UV = VERT.replace('out vec3', 'out vec2 q;out vec3').replace('void main(){', 'void main(){q=uv;');
+const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
+  .replace('float nv=', `vec3 Tx=normalize(vec3(1,0,0)-N*N.x),Ty=cross(N,Tx)*sign(q.y);float H=high(q);
+ vec2 wide=fwidth(q);N=normalize(N-grain*smoothstep(.17,.05,max(wide.x,wide.y))*(Tx*(high(q+vec2(.05,0))-H)-Ty*(high(q+vec2(0,.05))-H))/.05);float nv=`)
+  .replace('wp+N*.02', 'wp+N*.15')
+  .replace('if(metal<.5)c+=E(N,1.)*col*occ;', 'c=c*vec3(.92,.98,1.05)+E(N,1.)*(col+vec3(.034,.036,.038)*pow(1.-nv,2.5))*occ;');
 const GLASS = COMMON + `uniform float refl;
 void main(){if(fade<=0.)discard;vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;
  float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(E(reflect(-V,N),.04)*f*refl*fade*dim,f*refl*fade*.5);}`;
@@ -150,6 +158,8 @@ export class Viewer {
     mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend);
 
     this.unpack(watch);
+    const skin = (col, ro, grain) => make(LEATHER, { col: { value: new T.Vector3(...col) }, rough: f(ro), metal: f(0), brushed: f(0), grain: f(grain) }, { vertexShader: VERT_UV });
+    this.strap = strap().map((geo, i) => this.mesh(geo, i ? skin([.03, .029, .028], .6, 0) : skin([.0085, .0082, .008], .5, 1), { part: 'strap', group: 'strap', layer: -1 }));
 
     this.shadow = new T.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new T.DepthTexture(SHADOW, SHADOW, T.UnsignedIntType) });
     this.shadow.depthTexture.compareFunction = T.LessEqualCompare; this.shadow.depthTexture.minFilter = this.shadow.depthTexture.magFilter = T.LinearFilter; this.u.shadow.value = this.shadow.depthTexture;
@@ -194,12 +204,15 @@ export class Viewer {
         g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; continue;
       }
       const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
-      const mat = this.mats[material], mesh = new T.Mesh(light, mat);
-      mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-      Object.assign(mesh, { part, group, inside, light, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part], glass: !!mat.transparent, mid: (light.boundingBox.min.z + light.boundingBox.max.z) / 2, fade: 1, dim: 1 });
-      mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
-      this.meshes.push(mesh); this.scene.add(mesh);
+      this.meshes.push(this.mesh(light, this.mats[material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] }));
     }
+  }
+
+  mesh(light, mat, o) {
+    const mesh = new T.Mesh(light, mat), b = light.boundingBox; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
+    Object.assign(mesh, { light, glass: !!mat.transparent, mid: (b.min.z + b.max.z) / 2, fade: 1, dim: 1, ...o });
+    mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
+    this.scene.add(mesh); return mesh;
   }
 
   /** Whether this view is of the whole watch from the front, where the parts inside cannot be seen. */
@@ -219,7 +232,7 @@ export class Viewer {
   }
 
   /**
-   * state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain, rush
+   * state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain, rush, strap (0 to 1)
    * One target holds the picture on screen, the other gathers the next one. When the watch comes to rest its last moving
    * frame stays up and melts into the finished picture. When only the hands have crept on, the finished picture stays
    * up until the next one is finished too. So a watch at rest never shows a half-gathered, noisy picture.
@@ -268,6 +281,7 @@ export class Viewer {
       o.fade = s.fade[o.layer] * (o.group === 'minute' ? 1 - .8 * (s.rush || 0) : 1);   // a racing minute hand is a blur
       o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !(closed && o.inside) && !this.hidden?.has(o.part);
     }
+    for (const o of this.strap) { o.z = o.mid; o.fade = s.strap || 0; o.shown = o.fade > .004; }
     const yaw = s.yaw * RAD, pt = s.pitch * RAD, d = [Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt)];
     this.sx = s.sx; this.sy = s.sy;
     this.dir = d; this.el = Math.asin(d[2]) / RAD;
@@ -277,7 +291,7 @@ export class Viewer {
     c.fov = 2 * Math.atan(Math.tan(s.fov * RAD / 2) / fit) / RAD; c.aspect = aspect; c.near = Math.max(1, s.dist - 90); c.far = s.dist + 140;
     c.up.copy(up); c.position.set(s.x + s.dist * d[0], s.y + s.dist * d[1], s.z + s.dist * d[2]); c.lookAt(s.x, s.y, s.z); c.updateMatrixWorld();
     let lo = 0, hi = 0; s.off.forEach((z, i) => { if (s.fade[i] > .01) { lo = Math.min(lo, z); hi = Math.max(hi, z); } });
-    this.span = [(lo + hi) / 2, 25.5 + (hi - lo) / 2];
+    this.span = s.strap > .5 ? [-14, 38] : [(lo + hi) / 2, 25.5 + (hi - lo) / 2];      // the middle and reach of what casts a shadow
     this.near = 2 * s.dist * Math.tan(c.fov * RAD / 2) / this.H < CLOSE;
     if (this.near && this.whole && !this.asked) this.refine();
     this.u.eye.value.copy(c.position); this.u.er.value = s.env * RAD; this.u.amb.value.set(...s.amb);
@@ -290,18 +304,19 @@ export class Viewer {
     const [az, el] = !resting ? [-48 + s.env * .5, 48] : sky ? [360 * (q + .5) / nq * 5 + 20, 90 - Math.asin(Math.sqrt(.05 + .75 * halton(q + 1, 2))) / RAD] : [-48 + s.env * .5 + (halton(q + 1, 2) - .5) * 34, 48 + (halton(q + 1, 3) - .5) * 26];
     const L = u.ld.value.fromArray(orb(az, sg * el)), k = rad + 10;
     Object.assign(l, { left: -rad, right: rad, top: rad, bottom: -rad, near: 1, far: 2 * rad + 20 }); l.position.set(L.x * k, L.y * k, L.z * k + zc); l.up.set(0, 1, .01); l.lookAt(0, 0, zc); l.updateMatrixWorld(); l.updateProjectionMatrix();
-    u.lm.value.multiplyMatrices(l.projectionMatrix, l.matrixWorldInverse); u.bias.value = .06 / (l.far - l.near);
+    u.lm.value.multiplyMatrices(l.projectionMatrix, l.matrixWorldInverse); u.bias.value = .06 * Math.max(1, rad / 25.5) / (l.far - l.near);
     u.soft.value = resting ? 0 : 5 * 25.5 / rad; u.keyGain.value = !resting ? 1 : sky ? 0 : 2; u.occGain.value = resting ? 1 : .62; u.seed.value = resting ? i * 1.37 : 0;
 
     // fine detail where it can be seen; a moving shadow needs even less than light detail
     const near = this.near && this.fine;
     this.shadowPass = true;
-    for (const o of this.meshes) o.geometry = !resting && o.shade || (near ? o.fine : o.light);
-    for (const o of this.meshes) o.visible = o.shown && !o.glass && o.fade > .5;
+    const all = [...this.meshes, ...this.strap];
+    for (const o of all) o.geometry = !resting && o.shade || near && o.fine || o.light;
+    for (const o of all) o.visible = o.shown && !o.glass && o.fade > .5;
     this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
 
     const side = this.dir[2] < 0 ? 1 : -1;
-    for (const o of this.meshes) { o.geometry = near ? o.fine : o.light; o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
+    for (const o of all) { o.geometry = near && o.fine || o.light; o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
     const jx = resting ? halton(i + 1, 2) - .5 : 0, jy = resting ? halton(i + 1, 3) - .5 : 0;
     cam.setViewOffset(this.W, this.H, jx - s.sx * this.W, jy - s.sy * this.H, this.W, this.H);
     r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
