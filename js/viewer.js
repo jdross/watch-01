@@ -55,7 +55,6 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 const vec2 TAP[8]=vec2[8](vec2(-.33,-.94),vec2(.80,-.45),vec2(-.86,.20),vec2(.25,.32),vec2(.92,.35),vec2(-.40,-.20),vec2(-.45,.85),vec2(.35,.92));
 void main(){
- if(fade<1.&&hash(gl_FragCoord.xy)>=fade)discard;
  vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;float ro=rough;
  if(brushed>1.){float k=noise(vec3(op.x*.8,op.y*26.,3.))+.6*noise(vec3(op.x*1.7,op.y*61.,7.))-.8;if(abs(N.z)>.9)N=normalize(N+vec3(0.,.05*k,0.));ro=clamp(ro+.10*k,.05,1.);}
  // while the watch moves there is one sample a pixel: spread the light where the surface bends faster than the screen can show
@@ -333,7 +332,7 @@ export class Viewer {
     c.fov = 2 * Math.atan(Math.tan(s.fov * RAD / 2) / fit) / RAD; c.aspect = aspect; c.near = Math.max(1, s.dist - 90); c.far = s.dist + 140;
     c.up.copy(up); c.position.set(s.x + s.dist * d[0], s.y + s.dist * d[1], s.z + s.dist * d[2]); c.lookAt(s.x, s.y, s.z); c.updateMatrixWorld();
     let lo = 0, hi = 0; s.off.forEach((z, i) => { if (s.fade[i] > .01) { lo = Math.min(lo, z); hi = Math.max(hi, z); } });
-    this.span = s.strap > .5 ? [-14, 38] : [(lo + hi) / 2, 25.5 + (hi - lo) / 2];      // the middle and reach of what casts a shadow
+    this.span = s.strap > .004 ? [-14, 38] : [(lo + hi) / 2, 25.5 + (hi - lo) / 2];      // the middle and reach of what casts a shadow
     this.near = 2 * s.dist * Math.tan(c.fov * RAD / 2) / this.H < CLOSE;
     if (this.near && this.whole && !this.asked) this.refine();
     this.u.eye.value.copy(c.position); this.u.er.value = s.env * RAD; this.u.amb.value.set(...s.amb);
@@ -351,26 +350,37 @@ export class Viewer {
 
     // fine detail where it can be seen; a moving shadow needs even less than light detail
     const near = this.near && this.fine;
-    this.shadowPass = true;
-    const all = [...this.meshes, ...this.strap];
-    for (const o of all) o.geometry = !resting && o.shade || near && o.fine || o.light;
-    for (const o of all) o.visible = o.shown && !o.glass && o.fade > .5;
-    this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
-
-    const side = this.dir[2] < 0 ? 1 : -1;
-    for (const o of all) { o.geometry = near && o.fine || o.light; o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
-    // a moving frame looks at the same light a few times from within the pixel, so its edges and glints are smooth
-    for (let k = 0; k < (resting ? 1 : this.passes); k++) {
-      const n = resting ? i + 1 : k + 1, still = !resting && this.passes < 2;
+    const all = [...this.meshes, ...this.strap], side = this.dir[2] < 0 ? 1 : -1;
+    let drawn = -1;
+    (resting ? [[1, ((q * 7) % nq + .5) / nq]] : this.looks(all)).forEach(([share, t], k, { length }) => {
+      const there = o => o.shown && (o.glass || o.fade >= t);
+      if (t !== drawn) {                                                    // the shadow of what this look shows
+        drawn = t; this.shadowPass = true;
+        for (const o of all) { o.geometry = !resting && o.shade || near && o.fine || o.light; o.visible = !o.glass && there(o); }
+        this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
+        for (const o of all) { o.geometry = near && o.fine || o.light; o.visible = there(o); o.renderOrder = o.glass ? 1e4 : side * o.z; }
+      }
+      const n = resting ? i + 1 : k + 1, still = length < 2 && !resting;
       if (!resting) u.seed.value = k * 1.37;
       cam.setViewOffset(this.W, this.H, (still ? 0 : halton(n, 2) - .5) - s.sx * this.W, (still ? 0 : halton(n, 3) - .5) - s.sy * this.H, this.W, this.H);
       r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
       // a running average, written from one target into the other, so nothing depends on blending into wide-range colour
-      [this.acc, this.next] = [this.next, this.acc];
-      this.add.uniforms.before.value = this.next.texture; this.add.uniforms.share.value = 1 / (this.samples + 1);
+      [this.acc, this.next] = [this.next, this.acc]; this.sum = (this.samples ? this.sum : 0) + share;
+      this.add.uniforms.before.value = this.next.texture; this.add.uniforms.share.value = share / this.sum;
       this.quad.material = this.add; r.setRenderTarget(this.acc); r.render(this.quadScene, this.quadCam);
       this.samples++;
-    }
+    });
+  }
+
+  // What one moving frame is made of, as [weight, threshold]. It looks at the same light a few times from within the pixel,
+  // so edges and glints are smooth. A part on its way in or out is there in some looks and gone in others, and their
+  // weights add up to its fade, so it dissolves evenly. Resting pictures do the same over all their samples.
+  looks(all) {
+    const at = [0, ...new Set(all.filter(o => o.shown && !o.glass && o.fade < .99).map(o => Math.round(o.fade * 100) / 100 || .01)), 1].sort((a, b) => a - b);
+    while (at.length > 5) { let m = 1; for (let j = 2; j < at.length - 1; j++) if (at[j + 1] - at[j - 1] < at[m + 1] - at[m - 1]) m = j; at.splice(m, 1); }
+    const parts = at.slice(1).map((t, j) => ({ w: t - at[j], t: t - .006, n: 1 }));
+    for (let n = parts.length, want = n > 1 && this.passes > 1 ? Math.max(n + 1, this.passes) : this.passes; n < want; n++) parts.reduce((b, x) => x.w / x.n > b.w / b.n ? x : b).n++;      // spare looks go where they count most
+    return parts.flatMap(x => Array(x.n).fill([x.w / x.n, x.t]));
   }
 
   /** The part under a point given in canvas pixels, or null. */
