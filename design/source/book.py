@@ -13,7 +13,7 @@ def ol(L): return ListFlowable([ListItem(p(x),leftIndent=16) for x in L],bulletT
 def ul(L): return ListFlowable([ListItem(p(x),leftIndent=12) for x in L],bulletType='bullet',bulletFontSize=6,leftIndent=12)
 from PIL import Image as _I; _s=_I.open('out/cover.png').size; COV=_s[1]/_s[0]; _c=_I.open('out/case_fig.png').size; _cf=_c[1]/_c[0]
 E=[]
-E+=[Paragraph('Growing tree watch',T1),p('<b>Production specification, Sellita version, revision F, for prototype.</b> 23 December 2026'),
+E+=[Paragraph('L\u2019dor V\u2019dor',T1),p('<b>Production specification, Sellita version, revision F, for prototype.</b> 23 December 2026'),
  Table([[Image('out/cover.png',width=136*mm/max(1,COV),height=136*mm/max(1,1/COV)),[p('A 40.0 x 9.4 mm automatic watch. Its single complication is a tree that grows from 06:00 to 18:00, stays full until 21:00, and shrinks until 06:00.'),
  p('<b>The maker builds to this specification.</b> Where a dimension is missing or two sources disagree, stop and ask. Do not choose a value.'),
  h2('Which file rules'),ul(['Flat profiles: the DXF files, one named layer for each height.','Solid shape, trunk and root relief, case: the STEP files.','Fits, tolerances, materials and finish: the sheets in this document.']),
@@ -104,9 +104,9 @@ E+=[h('7  Acceptance tests'),tab([['Test','Method','Pass'],
  ['Hebrew lettering','O','Outlines from the open typeface Frank Ruhl Libre','A Hebrew reader approves the figure in section 9 before cutting'],
  ['Case back preload','P','Shims 0.02 to 0.05','Assembly of the first piece']],[48,12,112,92]),PageBreak()]
 E+=[h('9  Drawings'),p(f'{NS} sheets follow. Coordinates are measured from the hand axis with the tree full, except where a part is drawn alone.'),h2('Case, bezel and case back, parts 602, 615 and 605'),Image('out/case_fig.png',width=250*mm,height=250*mm*_cf),PageBreak(),h2('Lettering, parts 208 and 605'),Image('out/letters_fig.png',width=250*mm,height=250*mm*5/13),p('Each finished part must match its figure. If it does not, stop and ask. Do not reset the words in another typeface: the outlines in the DXF and STEP files are final. The Hebrew figure is the view from the back. All DXF, STEP and drawing sheets use the dial-side view, so there the Hebrew appears mirrored. That is correct: do not flip it.')]
-def foot(c,d): c.setFont('Helvetica',7); c.drawString(15*mm,8*mm,'Growing tree watch, Sellita version, revision F, for prototype'); c.drawRightString(282*mm,8*mm,f'Page {d.page}')
-SimpleDocTemplate('out/front.pdf',pagesize=landscape(A4),leftMargin=15*mm,rightMargin=15*mm,topMargin=13*mm,bottomMargin=14*mm,title='Growing tree watch, production specification',author='').build(E,onFirstPage=foot,onLaterPages=foot)
-subprocess.run(['python3','drawings.py'],check=True); subprocess.run(['pdfunite','out/front.pdf','out/drawings_body.pdf','out/growing-tree-specification.pdf'],check=True)
+def foot(c,d): c.setFont('Helvetica',7); c.drawString(15*mm,8*mm,'L\u2019dor V\u2019dor, Sellita version, revision F, for prototype'); c.drawRightString(282*mm,8*mm,f'Page {d.page}')
+SimpleDocTemplate('out/front.pdf',pagesize=landscape(A4),leftMargin=15*mm,rightMargin=15*mm,topMargin=13*mm,bottomMargin=14*mm,title='L\u2019dor V\u2019dor, production specification',author='').build(E,onFirstPage=foot,onLaterPages=foot)
+subprocess.run(['python3','drawings.py'],check=True); subprocess.run(['pdfunite','out/front.pdf','out/drawings_body.pdf','out/ldor-vdor-specification.pdf'],check=True)
 import openpyxl; from openpyxl.styles import Font,Alignment
 wb=openpyxl.Workbook(); ws=wb.active; ws.title='Parts list'; ws.append(['No.','Part','Quantity','Material','Material (Chinese)','Process','Finish','Sheet','DXF','STEP'])
 for r_ in rows[1:]:
@@ -115,4 +115,4 @@ for c in ws[1]: c.font=Font(bold=True)
 for k,w in zip('ABCDEFGHIJ',(7,38,10,42,34,46,60,8,28,28)): ws.column_dimensions[k].width=w
 for row in ws.iter_rows(min_row=2):
     for c in row: c.alignment=Alignment(wrap_text=True,vertical='top')
-ws.freeze_panes='C2'; wb.save('out/growing-tree-parts-list.xlsx')
+ws.freeze_panes='C2'; wb.save('out/ldor-vdor-parts-list.xlsx')

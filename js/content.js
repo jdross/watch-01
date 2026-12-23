@@ -25,12 +25,12 @@ export const PHOTOS = [
 ];
 
 export const BUNDLES = [
-  ['Specification', '81 pages with 67 drawing sheets, from tolerances to assembly and tests. PDF, in millimetres', 'growing-tree-specification.pdf'],
-  ['Parts list', 'Every part with material, process, finish and drawing number. Excel', 'growing-tree-parts-list.xlsx'],
-  ['CAD models', '68 part files in STEP, and the assembled watch without its movement', 'growing-tree-step.zip'],
-  ['Flat profiles', 'Gears, boughs, plates and the cam groove in DXF, one layer for each height', 'growing-tree-dxf.zip'],
-  ['3D-print model', 'The tree and its mechanism at eight times size, ready for a print service. STL', 'growing-tree-8x-print-files.zip'],
-  ['Model source', 'The Python behind the geometry, collision checks, drawings and renders', 'growing-tree-source.zip'],
+  ['Specification', '81 pages with 67 drawing sheets, from tolerances to assembly and tests. PDF, in millimetres', 'ldor-vdor-specification.pdf'],
+  ['Parts list', 'Every part with material, process, finish and drawing number. Excel', 'ldor-vdor-parts-list.xlsx'],
+  ['CAD models', '68 part files in STEP, and the assembled watch without its movement', 'ldor-vdor-step.zip'],
+  ['Flat profiles', 'Gears, boughs, plates and the cam groove in DXF, one layer for each height', 'ldor-vdor-dxf.zip'],
+  ['3D-print model', 'The tree and its mechanism at eight times size, ready for a print service. STL', 'ldor-vdor-8x-print-files.zip'],
+  ['Model source', 'The Python behind the geometry, collision checks, drawings and renders', 'ldor-vdor-source.zip'],
 ];
 
 export const GROUPS = [

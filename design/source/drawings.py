@@ -76,7 +76,7 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     for i,l in enumerate(textwrap.wrap('Process: '+p['proc'],62)[:2]): t(105,16.5-3.6*i,l)
     dx=f'dxf/{no}_{name}.dxf' if name not in ('case','bezel','case_back') else 'STEP file rules; case figure in section 9'
     t(105,8.6,f'Profile: {dx}    Solid: step/{no}_{name}.step')
-    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'Growing tree watch, Sellita version, revision F, for prototype. 2026-12-23'); t(200,8.6,f'Sheet {sheetno} of {total}')
+    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Sellita version, revision F, for prototype. 2026-12-23'); t(200,8.6,f'Sheet {sheetno} of {total}')
     if p['note']:
         t(12,52,'Note: '+p['note'])
     pdf.savefig(fig); plt.close(fig)

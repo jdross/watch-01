@@ -22,10 +22,10 @@ then open http://localhost:8000. To host it on GitHub Pages: Settings, Pages, De
 |---|---|
 | `index.html`, `css/`, `js/` | The page. `js/content.js` holds most of the words, `js/motion.js` the kinematics, `js/viewer.js` the renderer |
 | `assets/` | 3D model (`model/`), film, rendered photographs, fonts, part catalogue |
-| `design/growing-tree-specification.pdf` | Specification, 81 pages with 67 drawing sheets |
-| `design/growing-tree-parts-list.xlsx` | Parts, materials, processes, finishes |
+| `design/ldor-vdor-specification.pdf` | Specification, 81 pages with 67 drawing sheets |
+| `design/ldor-vdor-parts-list.xlsx` | Parts, materials, processes, finishes |
 | `design/step/`, `design/dxf/` | One file for each part. The zips hold the same files, and the STEP zip adds the assembly |
-| `design/growing-tree-8x-print-files.zip` | STL files for a model at eight times size |
+| `design/ldor-vdor-8x-print-files.zip` | STL files for a model at eight times size |
 | `design/source/` | Python for the geometry, checks, drawings and renders |
 | `tools/` | Scripts that prepare the web model, the part catalogue and the open STEP assembly |
 

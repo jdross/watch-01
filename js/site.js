@@ -136,7 +136,7 @@ function choose(key) {
   const p = key && partOf(key), box = $('#part'); viewer.key = ''; box.hidden = !p; picked = p ? new Set(pair(p)) : null; goal.lift = p ? 1 : 0; $('#explore').classList.toggle('picked', !!p); if (!p) return;
   $('h3', box).textContent = p.name; $('.mat', box).textContent = [p.material, p.qty > 1 && `${p.qty} pieces`].filter(Boolean).join(', ');
   $('dl', box).replaceChildren(...[['Made by', p.process], ['Finish', p.finish], ...p.dims].filter(d => d[1]).flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
-  $('.links', box).replaceChildren(...links(p), ...(p.sheet ? [el('a', { href: `${FILES}growing-tree-specification.pdf#page=${p.sheet + 14}`, textContent: `Sheet ${p.sheet}` })] : []));
+  $('.links', box).replaceChildren(...links(p), ...(p.sheet ? [el('a', { href: `${FILES}ldor-vdor-specification.pdf#page=${p.sheet + 14}`, textContent: `Sheet ${p.sheet}` })] : []));
   box.scrollTop = 0; goal.sheet = box.offsetHeight; if (!E.lift) E.sheet = goal.sheet;
 }
 $('#unpick').onclick = () => choose(null);
@@ -200,7 +200,7 @@ function relax(dt) {
   goal.clear = goal.apart > 25 || goal.zoom < .8 || phone.matches && goal.lift ? 1 : 0;
   for (const n of ['h', 'yaw', 'pitch', 'zoom', 'apart', 'x', 'y', 'z', 'clear', 'lift', 'sheet']) E[n] = Math.abs(goal[n] - E[n]) < .002 ? goal[n] : mix(E[n], goal[n], n === 'h' && E.run ? 1 : k);
   $('#explore .intro').classList.toggle('away', !!goal.clear);
-  $('#timeout').textContent = clock(goal.h); $('#apartout').textContent = `${Math.round(goal.apart)}%`;
+  $('#timeout').textContent = clock(goal.h);
 }
 function tell(s) {
   if (s.name === 'day') {
@@ -209,13 +209,13 @@ function tell(s) {
     dayBright = .3 * r + .59 * gg + .11 * b > 118; s.e.style.setProperty('--dayink', dayBright ? '#16130f' : '#f6f2ea');
     let on = 0; phases.forEach((p, i) => { if (h >= +p.dataset.from - .01) on = i; }); phases.forEach((p, i) => p.classList.toggle('on', i === on));
   }
-  const L = cards[s.name]; if (L) { const on = Math.min(L.length - 1, Math.floor(s.p * L.length)); if (s.on !== on) { s.on = on; L.forEach((li, i) => li.classList.toggle('on', i === on)); $('.count', s.e).textContent = `${on + 1} of ${L.length}`; } }
+  const L = cards[s.name]; if (L) { const on = Math.min(L.length - 1, Math.floor(s.p * L.length)); if (s.on !== on) { s.on = on; L.forEach((li, i) => li.classList.toggle('on', i === on)); } }
 }
 
 phases[0].classList.add('on'); Object.values(cards).forEach(L => L[0].classList.add('on')); curveTo(6);
 addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
 const loaded = $('#load i');
-viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); born = performance.now() / 1000; })
+viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); born = performance.now() / 1000; })
   .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
 window.watch = { viewer, SCENES, E, goal };

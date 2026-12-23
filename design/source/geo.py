@@ -1,4 +1,4 @@
-"""Master geometry of the growing tree. Units mm. Origin: hand axis, on the movement's dial seat.
+"""Master geometry of L’dor V’dor. Units mm. Origin: hand axis, on the movement's dial seat.
 Carriage frame = fixed frame when the tree is full. u = how far the carriage is below full (0..5)."""
 import numpy as np, math
 from shapely.geometry import Point, LineString, Polygon, box

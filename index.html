@@ -7,9 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="From generation to generation. An automatic watch with a gold tree that grows through the day and rests at night.">
 <meta name="theme-color" content="#080706">
-<meta property="og:title" content="L’dor V’dor">
-<meta property="og:description" content="From generation to generation. An automatic watch with a gold tree that grows through the day and rests at night.">
-<meta property="og:image" content="assets/photos/share.jpg">
+<meta property="og:title" content="L’dor V’dor. The watch that grows a tree every day.">
+<meta property="og:description" content="It rises with the morning, stands at its full height by evening, and draws in while you sleep.">
+<meta property="og:type" content="website">
+<!-- Sites that show link previews need a full address, so this one works wherever the page is hosted. -->
+<meta property="og:image" content="https://raw.githubusercontent.com/jdross/watch-01/HEAD/assets/photos/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A steel watch with a gold tree in full leaf where the dial would be">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
@@ -36,7 +41,7 @@
     <p>A gold tree lives inside this watch. It rises with the morning, stands at its full height by evening, and draws in while you sleep. Tomorrow, it grows again.</p>
     <p class="now" id="now"></p>
   </div>
-  <i class="box"></i>
+  <i class="box"><img id="first" src="assets/photos/first.webp" width="1104" height="1200" alt="The watch, with a gold tree growing where the dial would be"></i>
   <div class="load" id="load"><i></i></div>
   </div>
 </section>
@@ -46,12 +51,12 @@
     <div class="clock"><b id="clock">06:00</b></div>
     <i class="box"></i>
     <div class="phases" id="phases">
-      <p data-from="6">Six in the morning. Only the young crown shows above the roots.</p>
+      <p data-from="6">Dawn. Only the young crown shows above the roots.</p>
       <p data-from="8.5">The trunk climbs. Seven pairs of boughs reach out from it, each along its own arc.</p>
       <p data-from="13">Afternoon. The lowest boughs grow heavy, and begin to hang.</p>
-      <p data-from="17.4">Six in the evening. Full height. For three hours, it simply stands.</p>
-      <p data-from="21">At nine it starts to draw in, a little faster than it grew.</p>
-      <p data-from="27.5">Before dawn it is small again, and ready.</p>
+      <p data-from="17.4">Evening. Full height. For three hours, it simply stands.</p>
+      <p data-from="21">Night. It draws in, a little faster than it grew.</p>
+      <p data-from="27.5">Small again, and ready for morning.</p>
     </div>
     <svg id="curve" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="track"/><path class="done"/></svg>
     <div class="hours" aria-hidden="true"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span></div>
@@ -60,7 +65,7 @@
 
 <section class="scene steps" id="mechanism" data-scene="mechanism" style="--len:5.6" aria-label="How it runs">
   <div class="pin">
-    <div class="head"><h2>How it runs</h2><p class="count" aria-hidden="true"></p></div>
+    <div class="head"><h2>How it runs</h2></div>
     <i class="box"></i>
     <ol class="cards" id="mechcards">
       <li><h3>One turn a day</h3><p>The hour hand circles the dial twice a day. Beneath the tree, a single wheel takes its time and turns just once, from one dawn to the next.</p></li>
@@ -74,7 +79,7 @@
 
 <section class="scene steps" id="making" data-scene="making" style="--len:7.9" aria-label="How it is made">
   <div class="pin">
-    <div class="head"><h2>How it is made</h2><p class="count" aria-hidden="true"></p></div>
+    <div class="head"><h2>How it is made</h2></div>
     <i class="box"></i>
     <ol class="cards" id="makecards"></ol>
   </div>
@@ -112,7 +117,7 @@
     </div>
     <label for="time">Time <output id="timeout">18:00</output></label><input id="time" type="range" min="6" max="30" step="0.05" value="18">
     <button type="button" id="run" class="run" aria-pressed="false">Run a day</button>
-    <label for="apart">Apart <output id="apartout">0%</output></label><input id="apart" type="range" min="0" max="100" step="1" value="0">
+    <label for="apart">Apart</label><input id="apart" type="range" min="0" max="100" step="1" value="0">
   </div>
 </section>
 
@@ -141,7 +146,7 @@
       <p>A whole day passes in moments. Then the watch opens, layer by layer, to show what moves the tree.</p>
       <div class="btns"><button id="play" class="btn" type="button">Play</button><button id="full" class="btn line" type="button">Full screen</button></div>
     </div>
-    <video id="movie" src="assets/film/growing-tree.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline preload="none" aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
+    <video id="movie" src="assets/film/ldor-vdor.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline preload="none" aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
   </div>
 </section>
 </main>

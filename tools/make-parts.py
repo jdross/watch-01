@@ -1,5 +1,5 @@
 """Builds assets/parts.json: the catalogue the site shows, from the parts list and the critical dimensions.
-usage: python3 tools/make-parts.py design/growing-tree-sellita-parts-list.xlsx design/source"""
+usage: python3 tools/make-parts.py design/ldor-vdor-parts-list.xlsx design/source"""
 import json, os, re, sys
 import openpyxl
 xlsx, src = sys.argv[1:3]
