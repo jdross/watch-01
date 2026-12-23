@@ -15,7 +15,7 @@ then open http://localhost:8000.
 
 Put `index.html`, `assets/`, `css/`, `js/`, `vendor/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 95 MB, of which `design/` is 71 MB. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
 
-The page works at `/ldor-vdor` and `/ldor-vdor/`. All its links are relative; only the canonical link and the link preview hold the full address, near the top of `index.html`.
+The page works at `/ldor-vdor` and `/ldor-vdor/`. All its links are relative; only the canonical link, the link preview and the share button hold the full address, near the top of `index.html`.
 
 ## What is where
 
