@@ -13,7 +13,7 @@ It is a static page with no build step. From this folder:
 then open http://localhost:8000. 
 ## Host it at fortheboys.com/ldor-vdor
 
-Put `index.html`, `assets/`, `css/`, `js/`, `vendor/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 95 MB, of which `design/` is 71 MB. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
+Put `index.html`, `assets/`, `css/`, `js/`, `vendor/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 120 MB, most of it `design/`. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
 
 The page works at `/ldor-vdor` and `/ldor-vdor/`. All its links are relative; only the canonical link, the link preview and the share button hold the full address, near the top of `index.html`.
 
@@ -25,8 +25,8 @@ The page works at `/ldor-vdor` and `/ldor-vdor/`. All its links are relative; on
 | `assets/` | 3D model (`model/`), film, pictures, fonts, part catalogue |
 | `design/ldor-vdor-specification.pdf` | Specification, 81 pages with 67 drawing sheets |
 | `design/ldor-vdor-parts-list.xlsx` | Parts, materials, processes, finishes |
-| `design/step/`, `design/dxf/` | One file for each part. The zips hold the same files, and the STEP zip adds the assembly |
-| `design/ldor-vdor-8x-print-files.zip` | STL files for a model at eight times size |
+| `design/ldor-vdor-parts.zip` | Every part file in one zip: STEP with the assembly, DXF, STL for a model at eight times size, the parts list, the source and the license |
+| `design/step/`, `design/dxf/` | The same part files, one by one |
 | `design/source/` | Python for the geometry, checks, drawings and renders |
 | `tools/` | Scripts that prepare the web model, the part catalogue and the open STEP assembly |
 

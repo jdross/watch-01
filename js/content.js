@@ -17,17 +17,8 @@ export const PHOTOS = [
 ];
 
 export const BUNDLES = [
-  ['Specification', '81 pages with 67 drawing sheets, from tolerances to assembly and tests. PDF, in millimetres', 'ldor-vdor-specification.pdf'],
-  ['Parts list', 'Every part with material, process, finish and drawing number. Excel', 'ldor-vdor-parts-list.xlsx'],
-  ['CAD models', '68 part files in STEP, and the assembled watch without its movement', 'ldor-vdor-step.zip'],
-  ['Flat profiles', 'Gears, boughs, plates and the cam groove in DXF, one layer for each height', 'ldor-vdor-dxf.zip'],
-  ['3D-print model', 'The tree and its mechanism at eight times size, ready for a print service. STL', 'ldor-vdor-8x-print-files.zip'],
-  ['Model source', 'The Python behind the geometry, collision checks, drawings and renders', 'ldor-vdor-source.zip'],
-];
-
-export const GROUPS = [
-  ['Movement and drive', n => n < 200], ['Module frame, roots and ring', n => n >= 200 && n < 300], ['Slide, guides and pinions', n => n >= 300 && n < 400],
-  ['Boughs and leaves', n => n >= 400 && n < 500], ['Hands', n => n >= 500 && n < 600], ['Case, glass and crown', n => n >= 600],
+  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 24 MB', 'ldor-vdor-parts.zip'],
+  ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 4 MB', 'ldor-vdor-specification.pdf'],
 ];
 
 export const LICENCE = 'The design is free to use, change, make and sell under CERN-OHL-P 2.0, and the site code under MIT, both without warranty. The Sellita movement is not included.';

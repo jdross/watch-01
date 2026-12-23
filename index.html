@@ -102,7 +102,7 @@ if (/\/ldor-vdor$/.test(location.pathname)) history.replaceState(null, '', locat
   <i class="box"></i>
   <aside id="part" hidden>
     <button type="button" class="close" id="unpick" aria-label="Clear selection">&#215;</button>
-    <h3></h3><p class="mat"></p><dl></dl><div class="links"></div>
+    <h3></h3><p class="mat"></p><dl></dl>
   </aside>
   <div class="deck">
     <div class="views" id="views" role="group" aria-label="View">
@@ -126,10 +126,11 @@ if (/\/ldor-vdor$/.test(location.pathname)) history.replaceState(null, '', locat
   <div class="wrap">
     <h2>Now it is yours to pass on.</h2>
     <p class="lead">Every drawing and every part, handed to the next pair of hands.</p>
-    <div class="bundles" id="bundles"></div>
-    <div class="row find"><h3>Every part</h3><label for="find" class="hide">Find a part</label><input id="find" type="search" placeholder="Find a part, material or process" autocomplete="off"></div>
-    <div id="parts"></div>
-    <p class="small" id="licence"></p>
+    <details id="open">
+      <summary class="btn"><span>Open the files</span><span>Close the files</span></summary>
+      <div class="bundles" id="bundles"></div>
+      <p class="small" id="licence"></p>
+    </details>
   </div>
 </section>
 

@@ -1,6 +1,6 @@
 import { Viewer } from './viewer.js';
 import { LAYERS, LAYER_INDEX, grow, clock, dayHour } from './motion.js';
-import { GROUND, MAKING, PHOTOS, BUNDLES, GROUPS, LICENCE } from './content.js';
+import { GROUND, MAKING, PHOTOS, BUNDLES, LICENCE } from './content.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -144,32 +144,15 @@ stage.onpointercancel = e => { fingers.delete(e.pointerId); held = null; };
 let parts = [], picked = null;
 const partOf = key => parts.find(p => p.keys.includes(key)) || (key?.startsWith('movement_') && key !== 'movement_holder' ? parts.find(p => p.no === 1) : null);
 const pair = p => p.keys[0] === 'movement' ? LAYERS[idx.movement][1].filter(k => k.startsWith('movement_') && k !== 'movement_holder') : p.keys;
-function links(p) {
-  const L = [];
-  if (p.step) L.push(el('a', { href: `${FILES}step/${p.step}`, textContent: 'STEP' })); if (p.dxf) L.push(el('a', { href: `${FILES}dxf/${p.dxf}`, textContent: 'DXF' }));
-  return L;
-}
 function choose(key) {
   const p = key && partOf(key), box = $('#part'); viewer.key = ''; box.hidden = !p; picked = p ? new Set(pair(p)) : null; goal.lift = p ? 1 : 0; $('#explore').classList.toggle('picked', !!p); if (!p) return;
   $('h3', box).textContent = p.name; $('.mat', box).textContent = [p.material, p.qty > 1 && `${p.qty} pieces`].filter(Boolean).join(', ');
   $('dl', box).replaceChildren(...[['Made by', p.process], ['Finish', p.finish], ...p.dims].filter(d => d[1]).flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
-  $('.links', box).replaceChildren(...links(p), ...(p.sheet ? [el('a', { href: `${FILES}ldor-vdor-specification.pdf#page=${p.sheet + 14}`, textContent: `Sheet ${p.sheet}` })] : []));
   box.scrollTop = 0; goal.sheet = box.offsetHeight; if (!E.lift) E.sheet = goal.sheet;
 }
 $('#unpick').onclick = () => choose(null);
 
-fetch('assets/parts.json').then(r => r.json()).then(d => {
-  parts = d;
-  const list = $('#parts');
-  const row = p => {
-    const e = el('div', { className: 'item' }, el('i', { textContent: p.no }), el('span', { textContent: p.name + (p.qty > 1 ? ` (${p.qty})` : '') }), el('span', { className: 'm', textContent: [p.material, p.process].filter(Boolean).join('. ') }), el('div', {}, ...links(p)));
-    if (p.keys.length) e.lastChild.prepend(el('button', { type: 'button', textContent: 'Show', ariaLabel: `Show ${p.name} on the watch`, onclick: () => { choose(p.keys[0] === 'movement' ? 'movement_plate' : p.keys[0]); $('[data-view=apart]').click(); $('#explore').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); } }));
-    e.words = `${p.no} ${p.name} ${p.material} ${p.process} ${p.finish}`.toLowerCase(); return e;
-  };
-  GROUPS.forEach(([name, test], i) => { const P = d.filter(p => test(p.no)); list.append(el('details', { open: i === 3 }, el('summary', {}, name, el('span', { textContent: `${P.length} parts` })), ...P.map(row))); });
-  const all = $$('details', list), was = all.map(x => x.open);
-  $('#find').oninput = e => { const q = e.target.value.trim().toLowerCase(); all.forEach((g, i) => { let n = 0; $$('.item', g).forEach(r => { r.hidden = !!q && !r.words.includes(q); r.style.display = r.hidden ? 'none' : ''; n += !r.hidden; }); g.style.display = n ? '' : 'none'; g.open = q ? true : was[i]; }); };
-});
+fetch('assets/parts.json').then(r => r.json()).then(d => { parts = d; });
 
 /* ---------- one loop ---------- */
 const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
