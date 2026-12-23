@@ -21,7 +21,7 @@ $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
 reel.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); slide(d); } };
 const send = $('#send'), sent = $('#sent'), address = document.documentElement.dataset.share || $('link[rel=canonical]')?.href || location.origin + location.pathname;
 send.onclick = async () => {                     // the phone's own share sheet; elsewhere the link is copied, or shown to copy
-  try { return await navigator.share({ title: 'L\u2019dor V\u2019dor', text: 'It began with a single root. Through time, branches grow.', url: address }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { return await navigator.share({ title: 'L\u2019dor V\u2019dor', text: 'It starts with roots. Through time, branches grow.', url: address }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(address); sent.textContent = 'Link copied.'; } catch { sent.textContent = address; }
 };
 const movie = $('#movie');                       // plays only when asked, and stops when it leaves the screen
