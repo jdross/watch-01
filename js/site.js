@@ -85,9 +85,9 @@ const SCENES = {
       const x = i === 0 ? 1 : clamp((t - i - j * .055 + .12) / .5), from = id === 'case' || id === 'back' ? -30 : 24;
       off[idx[id]] = (1 - out(x)) * from; fade[idx[id]] = clamp(x * 5);
     }));
-    const q = ease(p), turn = ease((t - n + 1.25) / .75);      // the last step turns the watch over
+    const q = ease(p);
     const whole = ease(p * 1.6 - .6);
-    return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q) + 200 * turn, pitch: mix(mix(-46, -24, q), 10, turn), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
+    return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q), pitch: mix(-46, -14, q), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
   },
   explore(p, c) {
     const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);

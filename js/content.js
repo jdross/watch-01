@@ -9,8 +9,7 @@ export const MAKING = [
   { layers: ['trunk'], title: 'The trunk', text: 'Strands of bark twist upward, cut deep enough to hold a shadow. It rises and falls with the boughs it carries.', how: '18k rose gold, engraved by hand' },
   { layers: ['roots'], title: 'Earth and roots', text: 'The roots are let into a black steel plate and welded from behind. The trunk rises from behind them, as if out of the ground.', how: '18k rose gold, engraved by hand' },
   { layers: ['ring', 'hands'], title: 'Ring and hands', text: 'The only words on the front sit at six o\u2019clock: L\u2019dor V\u2019dor. The hands are slim, and leave the stage to the tree.', how: 'Yellow gold letters inlaid in blackened silver, white gold hands' },
-  { layers: ['case', 'bezel', 'glass'], title: 'Into the case, from the front', text: 'Everything enters through the front. The bezel screws down over it, and the joint is drawn as fine as a hairline.', how: '316L steel, mirror polished by hand' },
-  { layers: ['back'], title: 'The back', text: 'Six screws, sunk below the surface. Around the window, where only the wearer knows them, the same words in Hebrew: \u05dc\u05d3\u05d5\u05e8 \u05d5\u05d3\u05d5\u05e8.', how: '316L steel, engraved on five axes, smoked sapphire' },
+  { layers: ['case', 'back', 'bezel', 'glass'], title: 'Into the case, from the front', text: 'Everything enters through the front. The bezel screws down over it, and the joint is drawn as fine as a hairline.', how: '316L steel, mirror polished by hand' },
 ];
 function BOUGHS() { return [0, 1, 2, 3, 4, 5, 6, 7].map(k => `b${k}`); }
 
@@ -22,8 +21,7 @@ export const HEIGHTS = [
 
 export const PHOTOS = [
   ['canopy.jpg', 2160, 1350, 'The canopy, late afternoon'], ['six-morning.jpg', 1080, 1350, 'Six in the morning'], ['midday.jpg', 1080, 1350, 'Midday'], ['six-evening.jpg', 1080, 1350, 'Six in the evening'],
-  ['roots.jpg', 2160, 1350, 'The roots, and the name'], ['crown.jpg', 2160, 1350, 'The rope-edged crown'], ['drive.jpg', 2160, 1350, 'Beneath the trunk'],
-  ['back.jpg', 2160, 1350, 'The same words, in Hebrew'], ['angle.jpg', 1080, 1350, 'Half past five, almost full'],
+  ['roots.jpg', 2160, 1350, 'The roots, and the name'], ['crown.jpg', 2160, 1350, 'The rope-edged crown'], ['drive.jpg', 2160, 1350, 'Beneath the trunk'], ['angle.jpg', 1080, 1350, 'Half past five, almost full'],
 ];
 
 export const BUNDLES = [
