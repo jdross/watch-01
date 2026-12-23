@@ -2,11 +2,12 @@
 // still renders. While anything moves it draws one frame with soft shadows; once the picture rests it
 // keeps adding samples (light, shadow, anti-aliasing) until it matches the stills, then stops drawing.
 import * as T from '../vendor/three.module.js';
-import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { gunzipSync } from '../vendor/fflate.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { pose, LAYERS, LAYER_OF } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
+const SIZE = 1729127; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -64,59 +65,55 @@ const QUAD = `out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const orb = (az, el) => [Math.cos(el * RAD) * Math.sin(az * RAD), -Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD)];
 
+// The model files are packed with gzip, so they are just as small on a host that does not compress them.
 async function bytes(url, tick) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const reader = r.body.getReader(), chunks = []; let n = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; tick(value.length); }
   const out = new Uint8Array(n); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
-  return out.buffer;
+  if (out[0] !== 31 || out[1] !== 139) return out.buffer;
+  if (!self.DecompressionStream) return gunzipSync(out).buffer;
+  return new Response(new Blob([out]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 export class Viewer {
   constructor(canvas) {
-    this.canvas = canvas;
+    this.canvas = canvas; this.meshes = [];
+    this.lit = false;                       // true once there is something to draw
+  }
+
+  start() {
+    const canvas = this.canvas;
     this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     Object.assign(this.r, { autoClear: false, outputColorSpace: T.LinearSRGBColorSpace, toneMapping: T.NoToneMapping });
     this.r.setPixelRatio(1);
     this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = false;
     this.cam = new T.PerspectiveCamera(24, 1, 8, 700); this.light = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10);
-    this.meshes = []; this.key = ''; this.samples = 0; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
+    this.key = ''; this.samples = 0; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
     this.dimmed = null;
   }
 
+  // Everything seen from the front comes first; the movement and the back follow in more().
   async load(base, progress = () => {}) {
-    const total = 2514940 + 352176 + 786432; let got = 0; const tick = n => progress(Math.min(1, (got += n) / total));
-    const [studio, ...glbs] = await Promise.all([`${base}studio.bin`, `${base}watch.glb`, `${base}movement.glb`].map(u => bytes(u, tick)));
-    const env = new T.DataArrayTexture(new Uint32Array(studio), 256, 128, 6);
+    this.start();                           // throws where there is no WebGL 2, before anything is downloaded
+    let got = 0; const tick = n => progress(Math.min(1, (got += n) / SIZE));
+    const [studio, watch] = await Promise.all([bytes(`${base}studio.bin`, tick), bytes(`${base}front.bin`, tick), MeshoptDecoder.ready]);
+    // the picture's four bytes are stored plane by plane, which packs better
+    const px = 256 * 128, light = new Uint8Array(studio), sky = new Uint8Array(light.length);
+    for (let l = 0; l < 6; l++) for (let k = 0; k < 4; k++) for (let i = 0, from = (l * 4 + k) * px, to = l * px * 4 + k; i < px; i++, to += 4) sky[to] = light[from + i];
+    const env = new T.DataArrayTexture(new Uint32Array(sky.buffer), 256, 128, 6);
     Object.assign(env, { format: T.RGBFormat, type: T.UnsignedInt5999Type, internalFormat: 'RGB9_E5', minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, needsUpdate: true });
 
     const v3 = () => ({ value: new T.Vector3() }), f = (value = 0) => ({ value });
     this.u = { lm: { value: new T.Matrix4() }, ld: v3(), eye: v3(), amb: v3(), env: { value: env }, shadow: { value: null }, er: f(), keyGain: f(1), occGain: f(1), texel: f(1 / SHADOW), bias: f(.002), soft: f(0), seed: f(0) };
     const make = (fragmentShader, u, x) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...this.u, fade: f(1), dim: f(1), ...u }, side: T.DoubleSide, ...x });
-    const mats = {};
+    const mats = this.mats = {};
     for (const k in FINISH) { const [c, ro, m, b] = FINISH[k]; mats[k] = make(METAL, { col: { value: new T.Vector3(...c) }, rough: f(ro), metal: f(m), brushed: f(b) }); }
     const blend = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
     mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend);
 
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    for (const g of glbs) {
-      const { scene } = await loader.parseAsync(g, '');
-      scene.traverse(n => {
-        if (!n.isMesh) return;
-        // back to plain millimetres: undo the quantisation the file uses for size
-        let holder = n; while (holder && !holder.userData.part) holder = holder.parent;
-        n.updateMatrix(); const M = n.matrix.clone(); for (let p = n; p !== holder; ) { p = p.parent; p.updateMatrix(); M.premultiply(p.matrix); }
-        const q = n.geometry, P = q.attributes.position, N = q.attributes.normal, a = new Float32Array(P.count * 3), b = new Float32Array(P.count * 3), v = new T.Vector3();
-        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M).toArray(a, i * 3); v.fromBufferAttribute(N, i).normalize().toArray(b, i * 3); }
-        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(a, 3)); geo.setAttribute('normal', new T.BufferAttribute(b, 3)); geo.setIndex(new T.BufferAttribute(new Uint32Array(q.index.array), 1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
-        const { part, group, material } = holder.userData, mat = mats[material], mesh = new T.Mesh(geo, mat);
-        mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-        Object.assign(mesh, { part, group: group.replace(/[' ()]/g, ''), layer: LAYER_OF[part], glass: !!mat.transparent, mid: (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2, fade: 1, dim: 1 });
-        mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
-        this.meshes.push(mesh); this.scene.add(mesh);
-      });
-    }
+    this.unpack(watch);
 
     this.shadow = new T.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new T.DepthTexture(SHADOW, SHADOW, T.UnsignedIntType) });
     this.shadow.depthTexture.compareFunction = T.LessEqualCompare; this.shadow.depthTexture.minFilter = this.shadow.depthTexture.magFilter = T.LinearFilter; this.u.shadow.value = this.shadow.depthTexture;
@@ -132,6 +129,29 @@ export class Viewer {
       void main(){vec4 c=texture(t,v)/n;float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
        vec3 x=c.rgb/a*.806*gain;x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));x+=(h(gl_FragCoord.xy)-.5)*1.5/255.;o=vec4(clamp(x,0.,1.)*a,a);}` });
     this.resize();
+    // build the shaders in the background where the browser can, then draw once, so the first visible frame is not late
+    this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam);
+  }
+
+  /** The movement, the case back and their screws. */
+  async more(base) { this.unpack(await bytes(`${base}back.bin`, () => {})); this.key = ''; }
+
+  // One packed file: the length of a list, the list, then each part's positions, normals and triangles (see tools/pack.mjs).
+  unpack(file) {
+    const n = new Uint32Array(file, 0, 1)[0], list = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, n))), data = new Uint8Array(file, 4 + n);
+    for (const { part, group, material, t, s, v, i, at: [p, q, x, end] } of list) {
+      const P = new Int16Array(v * 4), N = new Int8Array(v * 4), I = new (v < 65536 ? Uint16Array : Uint32Array)(i), raw = a => new Uint8Array(a.buffer);
+      MeshoptDecoder.decodeGltfBuffer(raw(P), v, 8, data.subarray(p, q), 'ATTRIBUTES');
+      MeshoptDecoder.decodeGltfBuffer(raw(N), v, 4, data.subarray(q, x), 'ATTRIBUTES', 'OCTAHEDRAL');
+      MeshoptDecoder.decodeGltfBuffer(raw(I), i, I.BYTES_PER_ELEMENT, data.subarray(x, end), 'TRIANGLES');
+      const a = new Float32Array(v * 3); for (let j = 0; j < v; j++) for (let k = 0; k < 3; k++) a[j * 3 + k] = P[j * 4 + k] / 32767 * s + t[k];
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(a, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 4, true)); geo.setIndex(new T.BufferAttribute(I, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const mat = this.mats[material], mesh = new T.Mesh(geo, mat);
+      mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
+      Object.assign(mesh, { part, group, layer: LAYER_OF[part], glass: !!mat.transparent, mid: (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2, fade: 1, dim: 1 });
+      mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
+      this.meshes.push(mesh); this.scene.add(mesh);
+    }
   }
 
   resize() {

@@ -8,11 +8,12 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) 
 const ease = x => (x = clamp(x), x * x * (3 - 2 * x)), out = x => 1 - (1 - clamp(x)) ** 3;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = matchMedia('(max-width: 860px) and (orientation: portrait)');
+let ready = false;                               // true once the model is on the canvas
 const FILES = document.documentElement.dataset.files || 'design/';
 
 /* ---------- words and lists ---------- */
-$('#makecards').append(...MAKING.map(m => el('li', {}, el('h3', { textContent: m.title }), el('p', { textContent: m.text }), el('p', { className: 'how', textContent: m.how }))));
-$('#reel').append(...PHOTOS.map(([src, w, h, text]) => el('figure', {}, el('img', { src: `assets/photos/${src}`, width: w, height: h, alt: text, loading: 'lazy' }), el('figcaption', { textContent: text }))));
+$('#makecards').append(...MAKING.map(m => el('li', {}, el('h3', { textContent: m.title }), el('p', { textContent: m.text }))));
+$('#reel').append(...PHOTOS.map(([src, w, h, text]) => el('figure', {}, el('img', { loading: 'lazy', decoding: 'async', width: w, height: h, alt: text, sizes: `min(86vw, ${(70 * w / h).toFixed()}vh, ${(56 * w / h).toFixed()}vw)`, srcset: [w / 2, w].map(x => `assets/photos/${src}-${x}.webp ${x}w`).join(), src: `assets/photos/${src}-${w}.webp` }), el('figcaption', { textContent: text }))));
 $('#bundles').append(...BUNDLES.map(([name, text, href]) => el('a', { href: /^http/.test(href) ? href : FILES + href }, el('b', { textContent: name }), el('span', { textContent: text }))));
 $('#licence').textContent = LICENCE;
 const reel = $('#reel'), slide = d => { const f = $$('figure', reel), x = reel.scrollLeft, at = f.reduce((b, e, i) => Math.abs(e.offsetLeft - f[0].offsetLeft - x) < Math.abs(f[b].offsetLeft - f[0].offsetLeft - x) ? i : b, 0); reel.scrollTo({ left: f[clamp(at + d, 0, f.length - 1)].offsetLeft - f[0].offsetLeft, behavior: still.matches ? 'auto' : 'smooth' }); };
@@ -33,6 +34,8 @@ $('#full').onclick = () => {
 };
 document.addEventListener('fullscreenchange', () => { movie.controls = document.fullscreenElement === movie; });
 new IntersectionObserver(([e]) => { if (!e.isIntersecting) movie.pause(); }, { threshold: .1 }).observe(movie);
+// the film's cover waits until the visitor is a few screens away
+const cover = new IntersectionObserver(([e]) => { if (e.isIntersecting) { movie.poster = movie.dataset.poster; cover.disconnect(); } }, { rootMargin: '250% 0px' }); cover.observe(movie);
 
 /* ---------- the growth curve under the day ---------- */
 const pts = Array.from({ length: 121 }, (_, i) => [i / 120 * 1000, 116 - 110 * grow(6 + i / 5)]);
@@ -65,8 +68,7 @@ if (matchMedia('(hover:hover)').matches && !still.matches) addEventListener('poi
 // The clock counts only while the hero is on screen, so nobody arrives to find it already over.
 const GROW = 2.9, HOLD = .6, SETTLE = 1.7, OPENING = .3 + GROW + HOLD + SETTLE;
 let played = 0;
-const lines = $$('.hero [data-at]');                 // the words arrive with the tree: the second as the boughs spread, the name at full height
-if (!still.matches) lines.forEach(e => e.classList.add('wait'));
+const say = () => $$('.hero [data-at]').forEach(e => e.classList.add('said')), lines = $$('.hero [data-at]');                 // the words arrive with the tree: the second as the boughs spread, the name at full height
 const opening = t => {
   if (still.matches || t >= OPENING) return local();
   if ((t -= .3) < GROW) return 6 + 12 * mix(clamp(t / GROW), ease(t / GROW), .5);
@@ -79,8 +81,8 @@ addEventListener('scroll', () => { if (scrollY >= 8 && !moved) { moved = true; c
 cue.onclick = e => { e.preventDefault(); $('#day').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
 const SCENES = {
   hero(p, c) {
-    if (viewer.rt && (still.matches || played >= OPENING)) invite();
-    if (viewer.rt && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.remove('wait'); }); }
+    if (ready && (still.matches || played >= OPENING)) invite();
+    if (ready && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.add('said'); }); }
     const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
     return frameIn(c.box, [46, 50], view({ h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
   },
@@ -144,7 +146,7 @@ let held = null; const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 stage.onpointerdown = e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { held = null; stage.gap = spread(); stage.from = goal.zoom; return; } held = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, moved: 0 }; if (e.pointerType === 'mouse') stage.setPointerCapture(e.pointerId); };
 stage.onpointermove = e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { goal.zoom = clamp(stage.from * stage.gap / spread(), .16, 1.3); return; } if (!held || e.pointerId !== held.id) return; const dx = e.clientX - held.x, dy = e.clientY - held.y; held.moved += Math.abs(dx) + Math.abs(dy); held.x = e.clientX; held.y = e.clientY; if (held.moved < 5) return; if (e.pointerType !== 'mouse') stage.setPointerCapture(e.pointerId); goal.yaw -= dx * .42; goal.pitch = clamp(goal.pitch + dy * .34, -85, 85); press(''); };
-stage.onpointerup = e => { fingers.delete(e.pointerId); if (held && held.moved < 6 && viewer.rt) { const r = canvas.getBoundingClientRect(); choose(viewer.pick(e.clientX - r.left, e.clientY - r.top)); } held = null; };
+stage.onpointerup = e => { fingers.delete(e.pointerId); if (held && held.moved < 6 && ready) { const r = canvas.getBoundingClientRect(); choose(viewer.pick(e.clientX - r.left, e.clientY - r.top)); } held = null; };
 stage.onpointercancel = e => { fingers.delete(e.pointerId); held = null; };
 
 let parts = [], picked = null;
@@ -158,7 +160,23 @@ function choose(key) {
 }
 $('#unpick').onclick = () => choose(null);
 
-fetch('assets/parts.json').then(r => r.json()).then(d => { parts = d; });
+/* ---------- stills ---------- */
+// Each scene has pictures of itself, taken in the same pose (tools/stills.mjs). They stand in until the model
+// is on the canvas, and stay where the browser cannot draw in 3D. Only the ones a visitor reaches are fetched.
+const STILLS = {
+  hero: () => document.body.classList.contains('no3d') ? 0 : -1,
+  day: p => Math.round(clamp((p - .03) / .94) * 8), mechanism: p => Math.min(4, Math.floor(p * 5)), making: p => Math.min(4, Math.floor(p * 5)),
+  explore: () => 0, end: () => 0,
+};
+function picture(s) {
+  const i = STILLS[s.name](s.p); if (i < 0 || s.at === i) return; s.at = i; s.stills ??= [];
+  const img = s.stills[i] ??= s.box.appendChild(el('img', { className: 'still', alt: '', decoding: 'async', src: `assets/stills/${s.name}-${i}.webp` }));
+  img.decode().then(() => { if (s.at === i) s.stills.forEach(x => x.classList.toggle('on', x === img)); }).catch(() => {});   // the last picture stays until the next is ready to show
+}
+function live() {                                 // the canvas has the watch: let the pictures go
+  ready = true; document.body.classList.add('live');
+  setTimeout(() => { if (ready) $$('.still').forEach(e => e.remove()); scenes.forEach(s => { s.at = s.stills = undefined; }); }, 700);
+}
 
 /* ---------- one loop ---------- */
 const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
@@ -185,17 +203,19 @@ function frame(ms) {
     if (near && enter > .5) main = s;
     if (s.name === 'explore' && near) { held || relax(dt); direct = true; }
     if (s.name === 'end' && near) fixed = true;        // here the watch scrolls with its section
+    if (!ready && near && s.name in STILLS) picture(s);
     c.box = s.box.getBoundingClientRect(); c.top = r.top; c.high = r.height;
     const v = s.fn(s.p, c); S = !S || S === 'skip' || s.alone[0] ? v : blend(S, v, ease(enter));
   }
-  if (!seen || !S || S === 'skip' || !viewer.rt) return;
+  if (!seen || !S || S === 'skip') return;
   if (held) relax(dt);
   // ease towards where the page wants the camera, so a scroll wheel does not jerk the watch
   const jump = !shown || c.jumped !== undefined, k = still.matches || direct || fixed ? 1 : 1 - Math.exp(-dt * 8);
   shown = jump || Math.abs(S.h - shown.h) > 14 ? S : blend(shown, S, k);
   const bg = `rgb(${shown.bg.map(v => v.toFixed(1)).join()})`; if (bg !== painted) $('#sky').style.background = painted = bg;
+  if (!viewer.lit) return;
   viewer.dimmed = direct ? picked : null;                     // a chosen part stands out only where it was chosen
-  viewer.draw(shown);
+  viewer.draw(shown); if (!ready) live();
 }
 function relax(dt) {
   if (E.run) { goal.h = goal.h >= 30 ? 6 : goal.h + dt * 24 / 14; if (goal.h >= 30) { goal.h -= 24; E.h -= 24; } $('#time').value = goal.h; }
@@ -218,7 +238,16 @@ function tell(s) {
 phases[0].classList.add('on'); Object.values(cards).forEach(L => L[0].classList.add('on')); curveTo(6);
 addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
-const loaded = $('#load i');
-viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); })
-  .catch(e => { console.error(e); document.body.classList.add('no3d'); lines.forEach(e => e.classList.remove('wait')); invite(); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
+const loaded = $('#load i'), idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(async () => {
+  viewer.lit = true; $('#load').classList.add('done');
+  await Promise.all([viewer.more('assets/model/'), fetch('assets/parts.json').then(r => r.json()).then(d => { parts = d; })]);
+}).catch(e => {
+  console.error(e); if (viewer.lit) return;
+  document.body.classList.add('no3d'); $('#load').classList.add('done'); say(); invite();
+});
+// a phone may take the graphics memory back while the page is in the background
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); viewer.lit = ready = false; document.body.classList.remove('live'); });
+canvas.addEventListener('webglcontextrestored', () => { viewer.key = ''; viewer.lit = true; });
+if (document.readyState === 'complete') idle(() => { new Image().src = 'assets/stills/day-0.webp'; }); else addEventListener('load', () => idle(() => { if (!ready) new Image().src = 'assets/stills/day-0.webp'; }));
 window.watch = { viewer, SCENES, E, goal };
