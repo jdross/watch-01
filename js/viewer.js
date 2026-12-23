@@ -7,7 +7,8 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { pose, LAYERS, LAYER_OF } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
-const SIZE = 1729127; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
+const SIZE = 1079089; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -77,10 +78,48 @@ async function bytes(url, tick) {
   return new Response(new Blob([out]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
+// The studio light: six pictures, each blurrier than the last, their four bytes stored plane by plane, which packs
+// better. The blurred ones are stored smaller and brought back to size here.
+function sky(from) {
+  const W = 256, H = 128, out = new Uint32Array(W * H * 6); let at = 0;
+  [1, 1, 2, 4, 4, 4].forEach((f, l) => {
+    const w = W / f, h = H / f, n = w * h, a = from.subarray(at, at += n * 4), px = i => (a[i] | a[n + i] << 8 | a[2 * n + i] << 16 | a[3 * n + i] << 24) >>> 0;
+    if (f === 1) { for (let i = 0; i < n; i++) out[l * W * H + i] = px(i); return; }
+    const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const p = px(i), e = 2 ** ((p >>> 27) - 24); for (let k = 0; k < 3; k++) c[i * 3 + k] = (p >>> 9 * k & 511) * e; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = (y + .5) / f - .5, u = (x + .5) / f - .5, y0 = Math.floor(v), x0 = Math.floor(u), b = v - y0, d = u - x0, q = [0, 0, 0];
+      const A = Math.max(0, y0) * w, B = Math.min(h - 1, y0 + 1) * w, L = (x0 + w) % w, R = (x0 + 1) % w;
+      for (let k = 0; k < 3; k++) q[k] = (c[(A + L) * 3 + k] * (1 - d) + c[(A + R) * 3 + k] * d) * (1 - b) + (c[(B + L) * 3 + k] * (1 - d) + c[(B + R) * 3 + k] * d) * b;
+      const e = Math.max(-15, Math.floor(Math.log2(Math.max(q[0], q[1], q[2], 1e-5) * 1.001)) + 1), g = 2 ** (9 - e), z = k => Math.min(511, Math.round(q[k] * g));
+      out[(l * H + y) * W + x] = (z(0) | z(1) << 9 | z(2) << 18 | (e + 15) << 27) >>> 0;
+    }
+  });
+  return out;
+}
+
+// One packed file: the length of a list, the list, then each part's positions, normals and triangles (see tools/pack.mjs).
+function open(file) {
+  const n = new Uint32Array(file, 0, 1)[0];
+  return { list: JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, n))), data: new Uint8Array(file, 4 + n) };
+}
+function decode({ v, i, wide, at: [p, q, x, end] }, data) {
+  const P = new Int16Array(v * 4), N = new Int8Array(v * 4), I = new (wide ? Uint32Array : Uint16Array)(i), raw = a => new Uint8Array(a.buffer);
+  if (v) MeshoptDecoder.decodeGltfBuffer(raw(P), v, 8, data.subarray(p, q), 'ATTRIBUTES');
+  if (v) MeshoptDecoder.decodeGltfBuffer(raw(N), v, 4, data.subarray(q, x), 'ATTRIBUTES', 'OCTAHEDRAL');
+  MeshoptDecoder.decodeGltfBuffer(raw(I), i, I.BYTES_PER_ELEMENT, data.subarray(x, end), 'TRIANGLES');
+  return { P, N, I };
+}
+function place(P, { s, t }) { const n = P.length / 4, a = new Float32Array(n * 3); for (let j = 0; j < n; j++) for (let k = 0; k < 3; k++) a[j * 3 + k] = P[j * 4 + k] * s + t[k]; return a; }
+function shape(P, N, I) {
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setIndex(new T.BufferAttribute(I, 1));
+  g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
+
 export class Viewer {
   constructor(canvas) {
     this.canvas = canvas; this.meshes = [];
     this.lit = false;                       // true once there is something to draw
+    this.whole = false;                     // true once every part is here
   }
 
   start() {
@@ -94,15 +133,12 @@ export class Viewer {
     this.dimmed = null;
   }
 
-  // Everything seen from the front comes first; the movement and the back follow in more().
+  // Everything seen from the front of the whole watch comes first; the rest follows in more().
   async load(base, progress = () => {}) {
     this.start();                           // throws where there is no WebGL 2, before anything is downloaded
     let got = 0; const tick = n => progress(Math.min(1, (got += n) / SIZE));
     const [studio, watch] = await Promise.all([bytes(`${base}studio.bin`, tick), bytes(`${base}front.bin`, tick), MeshoptDecoder.ready]);
-    // the picture's four bytes are stored plane by plane, which packs better
-    const px = 256 * 128, light = new Uint8Array(studio), sky = new Uint8Array(light.length);
-    for (let l = 0; l < 6; l++) for (let k = 0; k < 4; k++) for (let i = 0, from = (l * 4 + k) * px, to = l * px * 4 + k; i < px; i++, to += 4) sky[to] = light[from + i];
-    const env = new T.DataArrayTexture(new Uint32Array(sky.buffer), 256, 128, 6);
+    const env = new T.DataArrayTexture(sky(new Uint8Array(studio)), 256, 128, 6);
     Object.assign(env, { format: T.RGBFormat, type: T.UnsignedInt5999Type, internalFormat: 'RGB9_E5', minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, needsUpdate: true });
 
     const v3 = () => ({ value: new T.Vector3() }), f = (value = 0) => ({ value });
@@ -133,25 +169,42 @@ export class Viewer {
     this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam);
   }
 
-  /** The movement, the case back and their screws. */
-  async more(base) { this.unpack(await bytes(`${base}back.bin`, () => {})); this.key = ''; }
+  /** The movement, the back and what the tree hides. */
+  async more(base) { this.base = base; this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = true; this.key = ''; }
 
-  // One packed file: the length of a list, the list, then each part's positions, normals and triangles (see tools/pack.mjs).
-  unpack(file) {
-    const n = new Uint32Array(file, 0, 1)[0], list = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, n))), data = new Uint8Array(file, 4 + n);
-    for (const { part, group, material, t, s, v, i, at: [p, q, x, end] } of list) {
-      const P = new Int16Array(v * 4), N = new Int8Array(v * 4), I = new (v < 65536 ? Uint16Array : Uint32Array)(i), raw = a => new Uint8Array(a.buffer);
-      MeshoptDecoder.decodeGltfBuffer(raw(P), v, 8, data.subarray(p, q), 'ATTRIBUTES');
-      MeshoptDecoder.decodeGltfBuffer(raw(N), v, 4, data.subarray(q, x), 'ATTRIBUTES', 'OCTAHEDRAL');
-      MeshoptDecoder.decodeGltfBuffer(raw(I), i, I.BYTES_PER_ELEMENT, data.subarray(x, end), 'TRIANGLES');
-      const a = new Float32Array(v * 3); for (let j = 0; j < v; j++) for (let k = 0; k < 3; k++) a[j * 3 + k] = P[j * 4 + k] / 32767 * s + t[k];
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(a, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 4, true)); geo.setIndex(new T.BufferAttribute(I, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
-      const mat = this.mats[material], mesh = new T.Mesh(geo, mat);
+  /** Fine detail, fetched the first time a view is close enough to show it. */
+  async refine() {
+    this.asked = true;
+    try {
+      const { list, data } = open(await bytes(`${this.base}fine.bin`, () => {}));
+      for (const [i, m] of list.entries()) {
+        const o = this.meshes[i], { P, N, I } = decode(m, data), a = o.light.attributes, join = (x, y) => { const z = new x.constructor(x.length + y.length); z.set(x); z.set(y, x.length); return z; };
+        o.fine = shape(join(a.position.array, place(P, o.unit)), join(a.normal.array, N), I);
+        if (i % 12 === 11) await new Promise(f => setTimeout(f));      // in small steps, so the watch keeps moving
+      }
+      this.fine = true; this.key = '';
+    } catch (e) { console.warn(e); setTimeout(() => { this.asked = false; }, 15000); }
+  }
+
+  unpack(file, inside = false) {
+    const { list, data } = open(file);
+    for (const [i, m] of list.entries()) {
+      if (!m.part) {                        // triangles for the shadow of a part that is already here, in the same order
+        const o = this.meshes[i - (list.length - this.meshes.length)], g = o.shade = new T.BufferGeometry();
+        g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; continue;
+      }
+      const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
+      const mat = this.mats[material], mesh = new T.Mesh(light, mat);
       mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-      Object.assign(mesh, { part, group, layer: LAYER_OF[part], glass: !!mat.transparent, mid: (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2, fade: 1, dim: 1 });
+      Object.assign(mesh, { part, group, inside, light, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part], glass: !!mat.transparent, mid: (light.boundingBox.min.z + light.boundingBox.max.z) / 2, fade: 1, dim: 1 });
       mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
       this.meshes.push(mesh); this.scene.add(mesh);
     }
+  }
+
+  /** Whether this view is of the whole watch from the front, where the parts inside cannot be seen. */
+  closed(s) {
+    return s.off.every(z => Math.abs(z) < .002) && s.fade.every(f => f > .998) && s.z + s.dist * Math.cos(s.yaw * RAD) * Math.cos(s.pitch * RAD) > 8;
   }
 
   resize() {
@@ -188,13 +241,13 @@ export class Viewer {
   }
 
   place(s) {
-    const cache = {};
+    const cache = {}, closed = this.closed(s);
     for (const o of this.meshes) {
       const p = cache[o.group] ??= pose(o.group, s.h, s.sec, s.rotor), a = p[0] * RAD, c = Math.cos(a), q = Math.sin(a), z = s.off[o.layer];
       o.matrixWorld.set(c, -q, 0, p[1] - (p[1] * c - p[2] * q), q, c, 0, p[2] - (p[1] * q + p[2] * c) + p[3], 0, 0, 1, z, 0, 0, 0, 1);
       o.z = o.mid + z;
       o.fade = s.fade[o.layer] * (o.group === 'minute' ? 1 - .8 * (s.rush || 0) : 1);   // a racing minute hand is a blur
-      o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !this.hidden?.has(o.part);
+      o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !(closed && o.inside) && !this.hidden?.has(o.part);
     }
     const yaw = s.yaw * RAD, pt = s.pitch * RAD, d = [Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt)];
     this.sx = s.sx; this.sy = s.sy;
@@ -206,6 +259,8 @@ export class Viewer {
     c.up.copy(up); c.position.set(s.x + s.dist * d[0], s.y + s.dist * d[1], s.z + s.dist * d[2]); c.lookAt(s.x, s.y, s.z); c.updateMatrixWorld();
     let lo = 0, hi = 0; s.off.forEach((z, i) => { if (s.fade[i] > .01) { lo = Math.min(lo, z); hi = Math.max(hi, z); } });
     this.span = [(lo + hi) / 2, 25.5 + (hi - lo) / 2];
+    this.near = 2 * s.dist * Math.tan(c.fov * RAD / 2) / this.H < CLOSE;
+    if (this.near && this.whole && !this.asked) this.refine();
     this.u.eye.value.copy(c.position); this.u.er.value = s.env * RAD; this.u.amb.value.set(...s.amb);
   }
 
@@ -219,12 +274,15 @@ export class Viewer {
     u.lm.value.multiplyMatrices(l.projectionMatrix, l.matrixWorldInverse); u.bias.value = .06 / (l.far - l.near);
     u.soft.value = resting ? 0 : 5 * 25.5 / rad; u.keyGain.value = !resting ? 1 : sky ? 0 : 2; u.occGain.value = resting ? 1 : .62; u.seed.value = resting ? i * 1.37 : 0;
 
+    // fine detail where it can be seen; a moving shadow needs even less than light detail
+    const near = this.near && this.fine;
     this.shadowPass = true;
+    for (const o of this.meshes) o.geometry = !resting && o.shade || (near ? o.fine : o.light);
     for (const o of this.meshes) o.visible = o.shown && !o.glass && o.fade > .5;
     this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
 
     const side = this.dir[2] < 0 ? 1 : -1;
-    for (const o of this.meshes) { o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
+    for (const o of this.meshes) { o.geometry = near ? o.fine : o.light; o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
     const jx = resting ? halton(i + 1, 2) - .5 : 0, jy = resting ? halton(i + 1, 3) - .5 : 0;
     cam.setViewOffset(this.W, this.H, jx - s.sx * this.W, jy - s.sy * this.H, this.W, this.H);
     r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
