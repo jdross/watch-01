@@ -19,8 +19,8 @@ $('#licence').textContent = LICENCE;
 const reel = $('#reel'), slide = d => { const f = $$('figure', reel), x = reel.scrollLeft, at = f.reduce((b, e, i) => Math.abs(e.offsetLeft - f[0].offsetLeft - x) < Math.abs(f[b].offsetLeft - f[0].offsetLeft - x) ? i : b, 0); reel.scrollTo({ left: f[clamp(at + d, 0, f.length - 1)].offsetLeft - f[0].offsetLeft, behavior: still.matches ? 'auto' : 'smooth' }); };
 $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
 reel.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); slide(d); } };
-const movie = $('#movie'); let paused = still.matches;          // paused: the visitor stopped it, so scrolling must not restart it
-const toggle = () => { paused = !movie.paused; if (paused) movie.pause(); else movie.play().catch(() => {}); };
+const movie = $('#movie');                       // plays only when asked, and stops when it leaves the screen
+const toggle = () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); };
 $('#play').onclick = movie.onclick = toggle;
 movie.onplay = movie.onpause = () => { $('#play').textContent = movie.paused ? 'Play' : 'Pause'; };
 $('#full').onclick = () => {
@@ -28,7 +28,7 @@ $('#full').onclick = () => {
   if (movie.requestFullscreen) movie.requestFullscreen().catch(() => { movie.controls = true; }); else if (movie.webkitEnterFullscreen) movie.webkitEnterFullscreen(); else movie.controls = true;
 };
 document.addEventListener('fullscreenchange', () => { movie.controls = document.fullscreenElement === movie; });
-new IntersectionObserver(([e]) => { if (!e.isIntersecting) movie.pause(); else if (!paused) movie.play().catch(() => {}); }, { threshold: .45 }).observe(movie);
+new IntersectionObserver(([e]) => { if (!e.isIntersecting) movie.pause(); }, { threshold: .1 }).observe(movie);
 
 /* ---------- the growth curve under the day ---------- */
 const pts = Array.from({ length: 121 }, (_, i) => [i / 120 * 1000, 116 - 110 * grow(6 + i / 5)]);
@@ -171,7 +171,7 @@ function frame(ms) {
   scenes.forEach((s, i) => {
     s.p = R[i].height > vh * 1.2 ? clamp(-R[i].top / (R[i].height - vh)) : 0;
     if (!s.pin) return;
-    const come = s.alone[0] ? 1 : clamp(((vh - R[i].top) / vh - .78) / .2), go = s.alone[1] ? 1 : 1 - clamp((vh - R[i + 1].top) / vh / .3);
+    const come = s.alone[0] ? 1 : clamp(((vh - R[i].top) / vh - .78) / .2), go = s.alone[1] ? 1 : 1 - clamp((vh - R[i + 1].top) / vh / .18);
     const o = R[i].bottom > 0 && R[i].top < vh ? Math.min(come, go) : 0;
     if (o !== s.o) s.pin.style.opacity = s.o = o; if (o) tell(s);
   });
@@ -181,7 +181,7 @@ function frame(ms) {
     if (near && enter > .5) main = s;
     if (s.name === 'explore' && near) { held || relax(dt); direct = true; }
     c.box = s.box.getBoundingClientRect(); c.top = r.top; c.high = r.height;
-    const v = s.fn(s.p, c); S = !S || S === 'skip' || s.name === 'explore' || s.name === 'mechanism' ? v : blend(S, v, ease(enter));
+    const v = s.fn(s.p, c); S = !S || S === 'skip' || s.alone[0] ? v : blend(S, v, ease(enter));
   }
   const under = sheets.find(e => { const r = e.getBoundingClientRect(); return r.top <= 28 && r.bottom > 28; });
   bar.classList.toggle('dark', onLight(under)); bar.classList.toggle('full', !under || !under.querySelector('.pin'));
