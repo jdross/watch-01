@@ -10,7 +10,12 @@ It is a static page with no build step. From this folder:
 
     python3 -m http.server 8000
 
-then open http://localhost:8000. To host it on GitHub Pages: Settings, Pages, Deploy from a branch, root folder. Any other static host works too.
+then open http://localhost:8000. 
+## Host it at fortheboys.com/ldor-vdor
+
+Put `index.html`, `assets/`, `css/`, `js/`, `vendor/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 95 MB, of which `design/` is 71 MB. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
+
+The page works at `/ldor-vdor` and `/ldor-vdor/`. All its links are relative; only the canonical link and the link preview hold the full address, near the top of `index.html`.
 
 ## What is where
 
