@@ -35,14 +35,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .box{display:block;min-height:0}
 .hero{height:100vh;height:100svh}.hero .pin{opacity:1;grid-template-columns:min(46vw,680px) minmax(0,1fr);gap:3vw;padding:calc(var(--bar) + 1vh) var(--gut) 4vh}
 .words{align-self:center}
-.hero p{max-width:27em;margin-top:26px;color:#d6d1c8}.hero .tag{font:400 clamp(22px,2.2vw,34px)/1.2 var(--display);color:var(--rose);margin-top:14px}.hero .now{color:var(--ink);font-variant-numeric:tabular-nums}
+.hero p{max-width:27em;margin-top:26px;color:#d6d1c8}.hero .tag{font:400 clamp(22px,2.2vw,34px)/1.2 var(--display);color:var(--rose);margin-top:14px}.hero .now:empty{display:none}
 .load{position:absolute;inset:auto 0 0;height:2px}.load i{display:block;height:100%;width:0;background:var(--rose);transition:width .2s,opacity .6s}.load.done i{opacity:0}
 
 .day,.steps{height:calc(var(--len)*100vh)}
 .day{color:var(--dayink,#fff)}.day .pin{transition:color .25s;grid-template:minmax(0,1fr) 64px 34px/minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);gap:0 2vw;padding:calc(var(--bar) + 1vh) var(--gut) 24px}
 .clock{align-self:center}
 .clock b{display:block;font:300 clamp(56px,7.6vw,128px)/1 var(--display);letter-spacing:-.035em;margin-left:-.04em;font-variant-numeric:lining-nums tabular-nums}
-.clock>span{display:block;font-size:17px;margin-top:10px;font-variant-numeric:tabular-nums}.clock span span{display:block}
 .phases{align-self:center;display:grid}
 .phases p{grid-area:1/1;font-size:clamp(17px,1.5vw,21px);line-height:1.4}
 /* one line of words leaves before the next arrives, so two never overlap */
@@ -116,7 +115,7 @@ footer{background:var(--night);border-top:1px solid var(--line);padding-block:28
   .hero .pin{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:16px;padding:calc(var(--bar) + 4px) var(--gut) 28px}.hero .box{grid-row:1}
   .hero p{margin-top:12px;font-size:16px;line-height:1.42}.hero .tag{font-size:min(23px,6.2vw);margin-top:6px}
   .day .pin{grid-template:auto minmax(0,1fr) auto 44px 30px/minmax(0,1fr);gap:0;padding:calc(var(--bar) + 4px) var(--gut) 18px}
-  .clock{display:flex;justify-content:space-between;align-items:end}.clock b{font-size:clamp(54px,17vw,104px)}.clock>span{font-size:15px;line-height:1.4;margin:0 0 6px;text-align:right}
+  .clock b{font-size:clamp(54px,17vw,104px)}
   .day .box{margin-block:14px}.phases{margin-bottom:16px}.phases p{font-size:16px}
   .steps .pin{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0}.steps .pin::before{content:none}
   .steps .box{grid-area:auto;margin:14px var(--gut) 18px}
@@ -140,7 +139,7 @@ footer{background:var(--night);border-top:1px solid var(--line);padding-block:28
 @media(max-height:500px) and (orientation:landscape){
   h1{font-size:54px}.hero .tag{font-size:21px;margin-top:4px}.steps h2,.explore h2{font-size:28px}.hero p,.cards p{font-size:15px;line-height:1.4;margin-top:12px}.cards h3{font-size:22px;margin:0}.cards p{margin-top:6px}.count{margin-top:4px;font-size:14px}
   .steps .pin::before{background:linear-gradient(#080706 20px,#08070600 80px),linear-gradient(90deg,#080706 38%,#080706e0 46%,#08070600 58%)}
-  .steps .pin{grid-template-columns:42vw minmax(0,1fr);padding-block:calc(var(--bar) + 4px) 20px}.day .pin{grid-template-rows:minmax(0,1fr) 36px 26px;padding-bottom:12px}.phases p{font-size:15px}.clock b{font-size:56px}.clock>span{font-size:14px}
+  .steps .pin{grid-template-columns:42vw minmax(0,1fr);padding-block:calc(var(--bar) + 4px) 20px}.day .pin{grid-template-rows:minmax(0,1fr) 36px 26px;padding-bottom:12px}.phases p{font-size:15px}.clock b{font-size:56px}
   .explore{padding-bottom:8px}.views{margin-bottom:0}.explore .intro p{font-size:14px;margin-top:6px}#part{padding:16px;max-height:calc(100% - var(--bar) - 16px)}
   .deck{z-index:0}
 }

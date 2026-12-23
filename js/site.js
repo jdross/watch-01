@@ -202,12 +202,10 @@ function relax(dt) {
   $('#explore .intro').classList.toggle('away', !!goal.clear);
   $('#timeout').textContent = clock(goal.h); $('#apartout').textContent = `${Math.round(goal.apart)}%`;
 }
-let told = '';
 function tell(s) {
-  if (s.name === 'hero' && viewer.rt) { const h = local(), t = `It is ${clock(h)}. Your tree is ${Math.round(100 * grow(h))}% grown.`; if (t !== told) $('#now').textContent = told = t; }
   if (s.name === 'day') {
-    const h = 6 + 24 * clamp((s.p - .03) / .94), g = Math.round(100 * grow(h)), [r, gg, b] = sky(h);
-    $('#clock').textContent = clock(h); $('#grown').replaceChildren(el('span', { textContent: `${g}% grown` }), el('span', { textContent: `Trunk raised ${(5 * grow(h)).toFixed(1)} mm` })); curveTo(h);
+    const h = 6 + 24 * clamp((s.p - .03) / .94), [r, gg, b] = sky(h);
+    $('#clock').textContent = clock(h); curveTo(h);
     dayBright = .3 * r + .59 * gg + .11 * b > 118; s.e.style.setProperty('--dayink', dayBright ? '#16130f' : '#f6f2ea');
     let on = 0; phases.forEach((p, i) => { if (h >= +p.dataset.from - .01) on = i; }); phases.forEach((p, i) => p.classList.toggle('on', i === on));
   }
