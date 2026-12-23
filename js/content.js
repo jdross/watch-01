@@ -1,8 +1,7 @@
 // The words and lists on the page. Figures come from the specification, revision F.
 
 export const MAKING = [
-  { layers: ['movement'], title: 'First, the movement', text: 'A Swiss automatic, the Sellita SW300-1. It keeps the time. Everything above it keeps the tree.', how: 'Holder: milled and turned brass, black rhodium' },
-  { layers: ['plate', 'drive'], title: 'The module plate', text: 'The ground the tree is planted in. It takes the place of the dial, and the first wheel of the drive turns on a stud fixed to it.', how: 'Milled brass' },
+  { layers: ['movement', 'plate', 'drive'], title: 'The ground', text: 'Every tree needs somewhere to stand. This plate lies where a dial would be, and the first wheel of the drive turns above it.', how: 'Milled brass' },
   { layers: ['cam'], title: 'The 24-hour cam', text: 'A whole day, written as one unbroken groove. Its walls are left bare and polished, so the ruby glides.', how: 'Beryllium copper, polished groove' },
   { layers: ['bridge'], title: 'The tree bridge', text: 'The backbone. It holds the path the trunk will climb, straight and true.', how: 'Milled brass, slot and racks cut by wire erosion' },
   { layers: ['slide', 'roller'], title: 'Slide, arbors and roller', text: 'The part that rises. It carries the ruby below and the boughs above, and turns one motion into many.', how: 'Hardened steel arbors, ruby roller' },
