@@ -38,7 +38,7 @@ function curveTo(h) { const x = (h - 6) / 24 * 1000; $('#curve .done').setAttrib
 /* ---------- scenes: each returns what the camera sees at progress p (0 to 1) ---------- */
 const N = LAYERS.length, idx = LAYER_INDEX, zeros = () => Array(N).fill(0), ones = () => Array(N).fill(1);
 const NIGHT = [8, 7, 6];
-const view = o => ({ h: 18, sec: 0, rotor: 20, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, wide: 0, bg: NIGHT, ...o });
+const view = o => ({ h: 18, sec: 0, rotor: 20, rush: 0, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, wide: 0, bg: NIGHT, ...o });
 // Each scene leaves an empty box between its words. Aim the camera so that mm = [width, height] of the watch just fits
 // that box: the angle changes, never the distance, so the perspective is the same on every screen.
 const frameIn = (b, [w, h], s) => {
@@ -57,11 +57,20 @@ const lin = c => c.map(v => (v / 255) ** 2.2);
 const pointer = { x: 0, y: 0 };
 if (matchMedia('(hover:hover)').matches && !still.matches) addEventListener('pointermove', e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; }, { passive: true });
 
-let born = 0;                                       // when the model arrived; the hero then grows to the present hour
+// The opening: dawn to full height, a short hold, then back (or on) to the visitor's own hour.
+// The clock counts only while the hero is on screen, so nobody arrives to find it already over.
+const GROW = 2.9, HOLD = .6, SETTLE = 1.7, OPENING = .3 + GROW + HOLD + SETTLE;
+let played = 0;
+const opening = t => {
+  if (still.matches || t >= OPENING) return local();
+  if ((t -= .3) < GROW) return 6 + 12 * mix(clamp(t / GROW), ease(t / GROW), .5);
+  return mix(18, local(), ease((t - GROW - HOLD) / SETTLE));
+};
 const SCENES = {
   hero(p, c) {
-    const now = local(), t = still.matches ? 1 : ease((c.time - born - .3) / 3.2);
-    return frameIn(c.box, [46, 50], view({ h: mix(6, now, t), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
+    if (viewer.rt && played < OPENING) played += c.dt;
+    const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
+    return frameIn(c.box, [46, 50], view({ h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
   },
   day(p, c) {
     const h = 6 + 24 * clamp((p - .03) / .94), bg = sky(h);
@@ -164,7 +173,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
   const time = ms / 1000, dt = Math.min(.1, time - last); last = time;
   // the canvas keeps its height while a phone's address bar comes and goes, so nothing jumps
-  const vh = canvas.clientHeight, c = { time, tall: phone.matches };
+  const vh = canvas.clientHeight, c = { time, dt, tall: phone.matches };
   let S = null, seen = false, main = null, direct = false; const R = scenes.map(s => s.e.getBoundingClientRect());
   // Words never travel over the watch. They stand still, and fade out before the next scene's words fade in;
   // where a solid section is next, it slides over the words and the watch together.
@@ -216,6 +225,6 @@ phases[0].classList.add('on'); Object.values(cards).forEach(L => L[0].classList.
 addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
 const loaded = $('#load i');
-viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); born = performance.now() / 1000; })
+viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); })
   .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
 window.watch = { viewer, SCENES, E, goal };

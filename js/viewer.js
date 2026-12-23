@@ -145,7 +145,7 @@ export class Viewer {
     this.add.uniforms.t.value = this.rt.texture; this.finish.uniforms.t.value = this.acc.texture; this.key = '';
   }
 
-  /** state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain */
+  /** state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain, rush */
   draw(s) {
     if (!this.rt) return false;
     const key = JSON.stringify(s, (_, v) => typeof v === 'number' ? Math.round(v * 2000) / 2000 : v) + (this.dimmed ? [...this.dimmed].join() : '') + this.W + 'x' + this.H;
@@ -172,7 +172,9 @@ export class Viewer {
     for (const o of this.meshes) {
       const p = cache[o.group] ??= pose(o.group, s.h, s.sec, s.rotor), a = p[0] * RAD, c = Math.cos(a), q = Math.sin(a), z = s.off[o.layer];
       o.matrixWorld.set(c, -q, 0, p[1] - (p[1] * c - p[2] * q), q, c, 0, p[2] - (p[1] * q + p[2] * c) + p[3], 0, 0, 1, z, 0, 0, 0, 1);
-      o.z = o.mid + z; o.fade = s.fade[o.layer]; o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !this.hidden?.has(o.part);
+      o.z = o.mid + z;
+      o.fade = s.fade[o.layer] * (o.group === 'minute' ? 1 - .8 * (s.rush || 0) : 1);   // a racing minute hand is a blur
+      o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !this.hidden?.has(o.part);
     }
     const yaw = s.yaw * RAD, pt = s.pitch * RAD, d = [Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt)];
     this.sx = s.sx; this.sy = s.sy;
