@@ -62,8 +62,9 @@ void main(){
 const VERT_UV = VERT.replace('out vec3', 'out vec2 q;out vec3').replace('void main(){', 'void main(){q=uv;');
 const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
   .replace('float nv=', `vec3 Tx=normalize(vec3(1,0,0)-N*N.x),Ty=cross(N,Tx)*sign(q.y);float H=high(q);
+ vec3 bx=dFdx(N),by=dFdy(N);ro=min(1.,sqrt(ro*ro+min(.5,4.*(dot(bx,bx)+dot(by,by)))));   // a bend too tight for the screen gets a wider, calmer light
  vec2 wide=fwidth(q);N=normalize(N-grain*smoothstep(.07,.035,max(wide.x,wide.y))*(Tx*(high(q+vec2(.05,0))-H)-Ty*(high(q+vec2(0,.05))-H))/.05);float nv=`)
-  .replace('wp+N*.02', 'wp+N*.15')
+  .replace('wp+N*.02', 'wp+N*.15').replace('6.2831853*hash(gl_FragCoord.xy+3.)', '.6').replace('*vec3(3.6,3.35,3.0)*keyGain', '*vec3(1.4,1.3,1.2)*keyGain')      // an even shadow edge: grain in it would crawl along the strap as it turns
   .replace('if(metal<.5)c+=E(N,1.)*col*occ;', 'c=c*vec3(.92,.98,1.05)+E(N,1.)*(col+vec3(.034,.036,.038)*pow(1.-nv,2.5))*occ;');
 const GLASS = COMMON + `uniform float refl;
 void main(){if(fade<=0.)discard;vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;
