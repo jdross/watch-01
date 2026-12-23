@@ -49,4 +49,4 @@ export const GRAIN = `in vec2 q;uniform float grain;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float cell(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),d=g+.5+(h2(i+g)-.5)*.95-f;float m=length(d);if(m<a){b=a;a=m;}else b=min(b,m);}return b-a;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+1.).x,f.x),f.y);}
-float high(vec2 p){return smoothstep(0.,.35,cell(p*vec2(3.4,3.1)))*.012+vn(p*.6)*.05;}`;
+float high(vec2 p){return smoothstep(0.,.35,cell(p*vec2(3.4,3.1)))*.007+vn(p*.6)*.04;}`;

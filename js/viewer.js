@@ -62,7 +62,7 @@ void main(){
 const VERT_UV = VERT.replace('out vec3', 'out vec2 q;out vec3').replace('void main(){', 'void main(){q=uv;');
 const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
   .replace('float nv=', `vec3 Tx=normalize(vec3(1,0,0)-N*N.x),Ty=cross(N,Tx)*sign(q.y);float H=high(q);
- vec2 wide=fwidth(q);N=normalize(N-grain*smoothstep(.17,.05,max(wide.x,wide.y))*(Tx*(high(q+vec2(.05,0))-H)-Ty*(high(q+vec2(0,.05))-H))/.05);float nv=`)
+ vec2 wide=fwidth(q);N=normalize(N-grain*smoothstep(.07,.035,max(wide.x,wide.y))*(Tx*(high(q+vec2(.05,0))-H)-Ty*(high(q+vec2(0,.05))-H))/.05);float nv=`)
   .replace('wp+N*.02', 'wp+N*.15')
   .replace('if(metal<.5)c+=E(N,1.)*col*occ;', 'c=c*vec3(.92,.98,1.05)+E(N,1.)*(col+vec3(.034,.036,.038)*pow(1.-nv,2.5))*occ;');
 const GLASS = COMMON + `uniform float refl;
