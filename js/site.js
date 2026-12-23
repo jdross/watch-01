@@ -72,8 +72,14 @@ const opening = t => {
   if ((t -= .3) < GROW) return 6 + 12 * mix(clamp(t / GROW), ease(t / GROW), .5);
   return mix(18, local(), ease((t - GROW - HOLD) / SETTLE));
 };
+// Someone who is still on the opening a moment after it ends is shown the way on. Any scroll puts the hint away for good.
+const cue = $('#cue'); let waiting = 0, moved = false;
+const invite = () => { waiting ||= setTimeout(() => { if (!moved && scrollY < 8) cue.hidden = false; }, 1200); };
+addEventListener('scroll', () => { if (scrollY >= 8 && !moved) { moved = true; cue.classList.add('gone'); setTimeout(() => { cue.hidden = true; }, 500); } }, { passive: true });
+cue.onclick = e => { e.preventDefault(); $('#day').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
 const SCENES = {
   hero(p, c) {
+    if (viewer.rt && (still.matches || played >= OPENING)) invite();
     if (viewer.rt && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.remove('wait'); }); }
     const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
     return frameIn(c.box, [46, 50], view({ h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
@@ -214,5 +220,5 @@ addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
 const loaded = $('#load i');
 viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); $('#first').classList.add('done'); })
-  .catch(e => { console.error(e); document.body.classList.add('no3d'); lines.forEach(e => e.classList.remove('wait')); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
+  .catch(e => { console.error(e); document.body.classList.add('no3d'); lines.forEach(e => e.classList.remove('wait')); invite(); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
 window.watch = { viewer, SCENES, E, goal };
