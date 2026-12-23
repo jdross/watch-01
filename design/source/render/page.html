@@ -1,0 +1,64 @@
+<!doctype html><canvas id=c width=1080 height=1350></canvas><script type=module>
+import * as T from '/node_modules/three/build/three.module.js';
+const q=new URLSearchParams(location.search),SM=+(q.get('sm')||1536);
+const B=async u=>(await fetch(u)).arrayBuffer(),J=async u=>(await fetch(u)).json();
+const cv=document.getElementById('c'),W=1080,H=1350;
+const r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.autoClear=false;r.outputColorSpace=T.LinearSRGBColorSpace;r.toneMapping=T.NoToneMapping;
+const meta=await J('/meta.json'),ME=await J('/watch.json'),bin=await B('/watch.bin'),envb=new Float32Array(await B('/env.bin'));
+const NP=12;
+const env=new T.DataArrayTexture(Uint16Array.from(envb,T.DataUtils.toHalfFloat),256,128,6);env.format=T.RGBAFormat;env.type=T.HalfFloatType;env.minFilter=env.magFilter=T.LinearFilter;env.wrapS=T.RepeatWrapping;env.needsUpdate=true;r.getContext().getExtension('OES_texture_float_linear');
+//            colour, roughness, metal, noise
+const MAT={rose:[[.84,.385,.215],.30,1,.5],rosebough:[[.86,.40,.225],.40,1,.4],yellow:[[1.,.67,.20],.19,1,.25],mottogold:[[1.,.76,.34],.5,1,.1],black:[[.050,.053,.060],.38,1,.2],blackring:[[.026,.028,.033],.42,1,.1],earth:[[.034,.034,.038],.5,1,.4],cam:[[.13,.137,.155],.27,1,.15],camtrack:[[.95,.62,.36],.2,1,.1],steel:[[.74,.75,.77],.17,1,.05],casepolish:[[.68,.69,.71],.1,1,0],casesatin:[[.60,.61,.63],.30,1,.15],white:[[.88,.88,.87],.15,1,.05],cube:[[.92,.62,.35],.23,1,.15],nip:[[.55,.47,.39],.27,1,.15],ruby:[[.55,.01,.05],.08,0,0],rubber:[[.02,.02,.02],.6,0,0],rhod:[[.50,.51,.53],.36,1,6],rhodb:[[.74,.75,.77],.30,1,6],tung:[[.46,.46,.48],.28,1,7],dksteel:[[.27,.28,.31],.24,1,.1],movement:[[.36,.36,.38],.34,1,.2],movbridge:[[.52,.53,.55],.24,1,.2],ink:[[.006,.006,.007],.6,0,0]};
+const U={lm:{value:new T.Matrix4()},ld:{value:new T.Vector3()},key:{value:0},shadow:{value:null},env:{value:env},er:{value:0},eye:{value:new T.Vector3()},tx:{value:1/SM},bias:{value:.002}};
+const vs=`out vec3 wp,wn,op;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;op=position;wn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const common=`precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;in vec3 wp,wn,op;out vec4 o;uniform sampler2DArray env;uniform float er,key,tx,bias;uniform vec3 eye,ld;uniform mat4 lm;uniform sampler2DShadow shadow;
+vec3 E(vec3 d,float ro){float c=cos(-er),s=sin(-er);d=vec3(c*d.x-s*d.y,s*d.x+c*d.y,d.z);vec2 uv=vec2(atan(d.y,d.x)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.14159265);
+ float l=ro<.2?ro/.2:ro<.35?1.+(ro-.2)/.15:ro<.5?2.+(ro-.35)/.15:ro<.75?3.+(ro-.5)/.25:4.+(ro-.75)/.25;return textureLod(env,vec3(uv,floor(clamp(l,0.,5.)+.5)),0.).rgb;}`;
+const fs=common+`uniform vec3 col;uniform float ro0,me,nz,al;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float no(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;float ro=ro0;
+ if(nz>9.){float a=no(op*2.3+7.),b=no(op*5.1+vec3(31.,3.,9.));N=normalize(N+nz*.16*vec3(a-.5,b-.5,0.));ro=clamp(ro+nz*.14*(b-.5),.05,1.);}
+ if(nz>5.&&nz<9.){vec2 b=nz>6.5?vec2(op.x+op.y,op.x-op.y)*.7:op.xy;float k=no(vec3(b.x*.8,b.y*26.,3.))+.6*no(vec3(b.x*1.7,b.y*61.,7.))-.8;if(abs(N.z)>.9)N=normalize(N+vec3(0.,.05*k,0.));ro=clamp(ro+.10*k,.05,1.);}
+ float nv=clamp(dot(N,V),.02,1.);vec4 lp=lm*vec4(wp+N*.02,1.);vec3 s=lp.xyz*.5+.5;s.z-=bias;float vis=texture(shadow,s);
+ float nl=dot(N,ld);if(nl<0.02)vis*=smoothstep(-.12,.02,nl);
+ vec3 F0=mix(vec3(.04),col,me);vec4 c0=vec4(-1,-.0275,-.572,.022),c1=vec4(1,.0425,1.04,-.04);vec4 r=ro*c0+c1;float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a4+r.zw;
+ float occ=mix(.10,1.,vis);vec3 R=reflect(-V,N);vec3 c=E(R,ro)*(F0*ab.x+ab.y)*occ;if(me<.5)c+=E(N,1.)*col*occ;
+ if(key>.5&&nl>0.){vec3 Hh=normalize(V+ld);float nh=max(dot(N,Hh),0.),a=max(ro*ro,.03),d=nh*nh*(a*a-1.)+1.;float D=a*a/(3.14159*d*d),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,Hh),0.),5.);
+  c+=(D*G*F+col*(1.-me)/3.14159)*nl*vis*vec3(3.6,3.35,3.0)*2.;}
+ o=vec4(min(c,vec3(12.))*al,al);}`;
+const gs=common+`uniform vec3 tint;uniform float refl;void main(){vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(E(reflect(-V,N),.04)*f*refl,1.-tint.x);}`;
+const mk=(f,u,x)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:f,uniforms:{...U,al:{value:1},...u},side:T.DoubleSide,...x});
+const mats={};for(const k in MAT){const[c,ro,m,n]=MAT[k];mats[k]=mk(fs,{col:{value:new T.Vector3(...c)},ro0:{value:ro},me:{value:m},nz:{value:n}});}
+const gl={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
+mats.sapphire=mk(gs,{tint:{value:new T.Vector3(1,1,1)},refl:{value:.32}},gl);mats.smoked=mk(gs,{tint:{value:new T.Vector3(.8,.82,.85)},refl:{value:.35}},gl);
+const sc=new T.Scene();sc.matrixWorldAutoUpdate=false;const O=ME.map(m=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(bin,m.off,m.v*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(bin,m.off+m.v*12,m.v*3),3));g.setIndex(new T.BufferAttribute(new Uint32Array(bin,m.off+m.v*24,m.i),1));
+ const o=new T.Mesh(g,mats[m.mat]);o.matrixAutoUpdate=false;o.frustumCulled=false;o.glass=m.mat=='sapphire'||m.mat=='smoked';sc.add(o);g.computeBoundingBox();o.zm=(g.boundingBox.min.z+g.boundingBox.max.z)/2;return o;});
+const KH=6,mh=O.find(o=>ME[O.indexOf(o)].part=='minute_hand'),mblur=mk(fs,{col:{value:new T.Vector3(.88,.88,.87)},ro0:{value:.15},me:{value:1},nz:{value:0},al:{value:1/KH}},{...{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}});
+const MB=[...Array(KH)].map(()=>{const o=new T.Mesh(mh.geometry,mblur);o.matrixAutoUpdate=false;o.frustumCulled=false;o.renderOrder=9000;o.visible=false;sc.add(o);return o;});
+const srt=new T.WebGLRenderTarget(SM,SM,{depthTexture:new T.DepthTexture(SM,SM,T.UnsignedIntType)});srt.depthTexture.compareFunction=T.LessEqualCompare;srt.depthTexture.minFilter=srt.depthTexture.magFilter=T.LinearFilter;U.shadow.value=srt.depthTexture;
+const dm=new T.ShaderMaterial({vertexShader:'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:T.DoubleSide,colorWrite:false});
+const rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter}),acc=new T.WebGLRenderTarget(W,H,{type:T.FloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+r.getContext().getExtension('EXT_float_blend');r.getContext().getExtension('EXT_color_buffer_float');
+const fsq=new T.Mesh(new T.PlaneGeometry(2,2)),fsc=new T.Scene();fsq.frustumCulled=false;fsc.add(fsq);const fc=new T.Camera();const fv='out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const add=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fv,fragmentShader:'in vec2 v;out vec4 o;uniform sampler2D t;void main(){o=texture(t,v);}',uniforms:{t:{value:rt.texture}},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,depthTest:false,depthWrite:false,transparent:true});
+const fin=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fv,uniforms:{t:{value:acc.texture},n:{value:NP},ex:{value:1.12},s:{value:0}},depthTest:false,depthWrite:false,fragmentShader:`in vec2 v;out vec4 o;uniform sampler2D t;uniform float n,ex,s;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+s)*43758.5453);}
+vec3 tm(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
+void main(){vec4 c=texture(t,v)/n;vec2 p=(v-vec2(.5,.54))*vec2(1.,1.25);float g=exp(-dot(p,p)*5.5);vec3 bg=mix(vec3(.0035,.0033,.0038),vec3(.036,.027,.021),g);
+ vec3 x=c.rgb+bg*(1.-c.a);x*=ex*.72;x*=1.-.35*smoothstep(.35,.85,length((v-.5)*vec2(.9,1.)));x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));o=vec4(x+(h(gl_FragCoord.xy)-.5)*1.6/255.,1.);}`});
+const cam=new T.PerspectiveCamera(24,W/H,8,700),lc=new T.OrthographicCamera(-1,1,1,-1,1,10);let cur='',OB,CB;
+window.load=async s=>{if(cur==s)return;OB=new Float32Array(await B(`/${s}.obj.bin`));CB=new Float32Array(await B(`/${s}.cam.bin`));cur=s;};
+const nO=ME.length;const g_=r.getContext();
+window.frame=async(s,f)=>{await load(s);const NP=meta.NPS[s];fin.uniforms.n.value=NP;
+ r.setRenderTarget(acc);r.setClearColor(0,0);r.clear();
+ for(let i=0;i<NP;i++){const a=(f*NP+i)*24,c=CB.subarray(a,a+24);let b=(f*NP+i)*nO*6;
+  O.forEach((o,j)=>{const k=b+j*6,C=OB[k],S=OB[k+1];o.matrixWorld.set(C,-S,0,OB[k+2],S,C,0,OB[k+3],0,0,1,OB[k+4],0,0,0,1);o.hid=OB[k+5]>.5;});
+  const L=U.ld.value.set(c[12],c[13],c[14]),rad=c[17],zc=c[16];lc.left=lc.bottom=-rad;lc.right=lc.top=rad;lc.near=1;lc.far=2*rad+20;lc.position.set(L.x*(rad+10),L.y*(rad+10),L.z*(rad+10)+zc);lc.up.set(0,1,0.01);lc.lookAt(0,0,zc);lc.updateMatrixWorld();lc.updateProjectionMatrix();
+  U.lm.value.multiplyMatrices(lc.projectionMatrix,lc.matrixWorldInverse);U.key.value=c[15];U.er.value=c[18]*Math.PI/180;U.bias.value=.06/(lc.far-lc.near);
+  O.forEach(o=>o.visible=!o.hid&&!o.glass);MB.forEach(o=>o.visible=false);sc.overrideMaterial=dm;r.setRenderTarget(srt);r.clear();r.render(sc,lc);sc.overrideMaterial=null;
+  const sg=c[14]<0?1:-1;O.forEach(o=>{o.visible=!o.hid;o.renderOrder=o.glass?1e4:sg*(o.zm+o.matrixWorld.elements[14]);});const st=c[19]*Math.PI/180,bl=st>.004&&!mh.hid;mh.visible=!bl&&!mh.hid;MB.forEach((o,k)=>{o.visible=bl;const e=mh.matrixWorld.elements,a=Math.atan2(e[1],e[0])+((k+.5)/KH-.5)*st,C=Math.cos(a),S=Math.sin(a);o.matrixWorld.set(C,-S,0,0,S,C,0,0,0,0,1,e[14],0,0,0,1);});cam.fov=c[9];cam.up.set(c[6],c[7],c[8]);cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);cam.setViewOffset(W,H,c[10],c[11],W,H);cam.updateMatrixWorld();U.eye.value.copy(cam.position);
+  r.setRenderTarget(rt);r.clear();r.render(sc,cam);fsq.material=add;r.setRenderTarget(acc);r.render(fsc,fc);}
+ fsq.material=fin;fin.uniforms.s.value=f%97;r.setRenderTarget(null);r.render(fsc,fc);return cv.toDataURL('image/jpeg',.96);};
+window.T_=T;window.ready=1;
+</script>

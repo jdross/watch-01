@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Growing tree watch</title>
+<meta name="claude:search" content="A showcase site for an automatic wristwatch design whose single complication is a gold tree that grows from 06:00 to 18:00 and withdraws overnight. Visitors scroll through a day, watch the film, see the mechanism run in live 3D, take the watch apart part by part, and download the open drawings and CAD files. Looks like a dark studio product page.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An automatic watch with one complication: a gold tree that grows from six in the morning to six in the evening. Run it, take it apart, and download every drawing.">
+<meta name="theme-color" content="#080706">
+<meta property="og:title" content="Growing tree watch">
+<meta property="og:description" content="An automatic watch with one complication: a gold tree that grows through the day. Open design files.">
+<meta property="og:image" content="assets/photos/share.jpg">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#files">Skip to the open files</a>
+<div id="sky"></div>
+<canvas id="watch" aria-hidden="true"></canvas>
+
+<header id="bar">
+  <a href="#top" class="mark">Growing tree</a>
+  <nav aria-label="Sections">
+    <a href="#day">The day</a><a href="#film">Film</a><a href="#mechanism">Mechanism</a><a href="#making">Making</a><a href="#explore">Take it apart</a><a href="#files" class="pill">Open files</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="scene hero" data-scene="hero">
+  <div class="words">
+    <h1>A tree that grows with the day</h1>
+    <p>An automatic watch with one complication. A gold tree rises out of its roots from six in the morning, stands full at six in the evening, and withdraws overnight.</p>
+    <p class="now" id="now" aria-live="off">Loading the watch</p>
+  </div>
+  <div class="load" id="load"><i></i></div>
+</section>
+
+<section class="scene day" id="day" data-scene="day" style="--len:4.6" aria-label="Twenty-four hours of the tree">
+  <div class="pin">
+    <div class="clock"><b id="clock">06:00</b><span id="grown">Resting</span></div>
+    <div class="phases" id="phases">
+      <p data-from="6">At six only the young crown shows. The trunk is down behind the roots.</p>
+      <p data-from="8.5">The trunk climbs. Seven pairs of boughs slide out of it, each along its own arc.</p>
+      <p data-from="13">By mid-afternoon the lowest boughs start to hang.</p>
+      <p data-from="17.4">Six in the evening. Full height, and it holds there for three hours.</p>
+      <p data-from="21">From nine it draws back in, a little faster than it grew.</p>
+      <p data-from="27.5">Before dawn it is small again.</p>
+    </div>
+    <svg id="curve" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="track"/><path class="done"/></svg>
+    <div class="hours" aria-hidden="true"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span></div>
+  </div>
+</section>
+
+<section class="solid film" id="film">
+  <div class="wrap filmgrid">
+    <div>
+      <h2>Forty seconds, no sound</h2>
+      <p>A day of growth, the watch taken apart and put back together, and the mechanism running on its own. Every frame is rendered from the same model you can turn over below.</p>
+      <button id="play" class="btn" type="button">Play the film</button>
+    </div>
+    <video id="movie" src="assets/film/growing-tree.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline loop preload="none" controls aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
+  </div>
+</section>
+
+<section class="scene steps" id="mechanism" data-scene="mechanism" style="--len:5.6" aria-label="How it runs">
+  <div class="pin">
+    <h2>How it runs</h2>
+    <ol class="cards" id="mechcards">
+      <li><h3>One turn a day</h3><p>Two pairs of gears take the drive from the hour wheel, 28 teeth to 42, then 30 to 40. The cam wheel turns at half the speed of the hour hand: once in 24 hours.</p></li>
+      <li><h3>The day is cut into a groove</h3><p>A ruby roller, 0.6 mm across, rides in the groove. The groove runs from 8 mm out to 3 mm out and back, so it lifts and lowers the tree. It drives both ways, so there is no return spring.</p></li>
+      <li><h3>The slide climbs 5 mm</h3><p>As the slide rises, a pinion on each side rolls up a fixed rack in the bridge. Each arbor makes 2.65 turns between dawn and evening.</p></li>
+      <li><h3>Each bough at its own pace</h3><p>Every pair has its own pinion, from 14 teeth to 19. The upper boughs travel 7 mm and the lowest 9.5 mm, through curved channels cut in eight stacked plates. The center shoot rises 10 mm.</p></li>
+      <li><h3>All you see is the tree</h3><p>The carved trunk and roots cover the drive. The hands turn on a fixed tube 0.7 mm across, and the tree passes behind them on both sides.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="scene steps" id="making" data-scene="making" style="--len:9.5" aria-label="How it is made">
+  <div class="pin">
+    <h2>How it is made</h2>
+    <ol class="cards" id="makecards"></ol>
+  </div>
+</section>
+
+<section class="solid paper case" id="case">
+  <div class="wrap">
+    <h2>9.4 mm, back glass to front</h2>
+    <p class="lead">The tree and its drive add 3.36 mm to the movement. The case hides the rest in a single curve that runs from the back window to the front glass, with no step to catch a cuff.</p>
+    <div class="profile">
+      <ul class="stack" id="heights" aria-label="What makes up the height"></ul>
+      <figure><img src="assets/photos/side.jpg" width="1080" height="560" loading="lazy" alt="The case from the side: one curve from back to glass, slim lugs, rope-edged crown"><figcaption>40 mm across. The crown is edged with 30 twisted strands.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="solid photos" id="photographs">
+  <div class="wrap row"><h2>Rendered photographs</h2>
+    <div class="arrows"><button type="button" class="round" data-go="-1" aria-label="Previous photograph">&#8592;</button><button type="button" class="round" data-go="1" aria-label="Next photograph">&#8594;</button></div></div>
+  <div class="reel" id="reel" tabindex="0" aria-label="Rendered photographs"></div>
+  <p class="wrap small">Rendered from the design model. No watch has been made yet.</p>
+</section>
+
+<section class="scene explore" id="explore" data-scene="explore" aria-label="Take it apart">
+  <div class="stagearea" id="stage"></div>
+  <div class="intro"><h2>Take it apart</h2><p>Drag to turn it. Tap a part to see what it is made of and get its files.</p></div>
+  <aside id="part" hidden>
+    <button type="button" class="close" id="unpick" aria-label="Clear selection">&#215;</button>
+    <h3></h3><p class="mat"></p><dl></dl><div class="links"></div>
+  </aside>
+  <div class="deck">
+    <div class="views" id="views" role="group" aria-label="View">
+      <button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="side">Side</button><button type="button" data-view="crown">Crown</button><button type="button" data-view="apart">Apart</button>
+      <button type="button" id="closer" aria-label="Zoom in">+</button><button type="button" id="further" aria-label="Zoom out">&#8722;</button>
+    </div>
+    <label for="time">Time <output id="timeout">18:00</output></label><input id="time" type="range" min="6" max="30" step="0.05" value="18">
+    <button type="button" id="run" class="run" aria-pressed="false">Run a day</button>
+    <label for="apart">Apart <output id="apartout">0%</output></label><input id="apart" type="range" min="0" max="100" step="1" value="0">
+  </div>
+</section>
+
+<section class="solid paper files" id="files">
+  <div class="wrap">
+    <h2>Take the files</h2>
+    <p class="lead">Everything needed to understand, change or make this watch is here, in formats any workshop can open. Dimensions are in millimetres.</p>
+    <div class="bundles" id="bundles"></div>
+    <div class="row find"><h3>Every part</h3><label for="find" class="hide">Find a part</label><input id="find" type="search" placeholder="Find a part, material or process" autocomplete="off"></div>
+    <div id="parts"></div>
+    <p class="small" id="licence"></p>
+  </div>
+</section>
+
+<section class="solid status" id="status">
+  <div class="wrap">
+    <h2>A design, not yet a watch</h2>
+    <div class="two">
+      <div><h3>Checked, on a computer</h3><ul>
+        <li>No collisions at 82 positions through 24 hours.</li>
+        <li>No parts overlapping in the CAD model.</li>
+        <li>Both glasses at 3 bar, by hand calculation.</li>
+        <li>Case, holder and clamps laid out to Sellita&#8217;s published dimensions for the SW300-1.</li></ul></div>
+      <div><h3>Still to prove, on a prototype</h3><ul>
+        <li>Shock on boughs 0.12 mm thick.</li>
+        <li>Wear, running force and power reserve with the tree attached.</li>
+        <li>Water resistance and the strength of the threaded bezel.</li>
+        <li>Fit on a real movement, and a watchmaker&#8217;s review.</li></ul></div>
+    </div>
+    <p>Section 8 of the specification lists every open value and what would close it.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap row">
+  <p>Growing tree watch, revision F. 40 &#215; 9.4 mm, Sellita SW300-1.</p>
+  <p><a href="https://github.com/jdross/watch-01">Source on GitHub</a></p>
+  <p class="small">Sellita is a trademark of its owner, which has no part in this project. The movement shown is a visual stand-in.</p>
+</div></footer>
+<script type="module" src="js/site.js"></script>
+</body>
+</html>

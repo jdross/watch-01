@@ -1,0 +1,221 @@
+// Real-time renderer for the watch. The metal shader and studio lighting are the ones used for the
+// still renders. While anything moves it draws one frame with soft shadows; once the picture rests it
+// keeps adding samples (light, shadow, anti-aliasing) until it matches the stills, then stops drawing.
+import * as T from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { pose, LAYERS, LAYER_OF } from './motion.js';
+
+const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
+
+//               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
+const FINISH = {
+  rose: [[.84, .385, .215], .30, 1, 0], rosebough: [[.86, .40, .225], .40, 1, 0], yellow: [[1, .67, .20], .19, 1, 0],
+  mottogold: [[1, .76, .34], .5, 1, 0], black: [[.050, .053, .060], .38, 1, 0], blackring: [[.026, .028, .033], .42, 1, 0],
+  earth: [[.034, .034, .038], .5, 1, 0], cam: [[.13, .137, .155], .27, 1, 0], camtrack: [[.95, .62, .36], .2, 1, 0],
+  steel: [[.74, .75, .77], .17, 1, 0], casepolish: [[.68, .69, .71], .1, 1, 0], casesatin: [[.60, .61, .63], .30, 1, 0],
+  white: [[.88, .88, .87], .15, 1, 0], cube: [[.92, .62, .35], .23, 1, 0], nip: [[.55, .47, .39], .27, 1, 0],
+  ruby: [[.55, .01, .05], .08, 0, 0], rubber: [[.02, .02, .02], .6, 0, 0], rhod: [[.50, .51, .53], .36, 1, 6],
+  rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
+};
+
+const VERT = `out vec3 wp,wn,op;
+void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;op=position;wn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+
+const COMMON = `precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;
+in vec3 wp,wn,op;out vec4 o;
+uniform sampler2DArray env;uniform sampler2DShadow shadow;uniform mat4 lm;
+uniform vec3 eye,ld,amb;uniform float er,keyGain,occGain,texel,bias,soft,fade,dim,seed;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
+vec3 E(vec3 d,float ro){float c=cos(-er),s=sin(-er);d=vec3(c*d.x-s*d.y,s*d.x+c*d.y,d.z);
+ vec2 uv=vec2(atan(d.y,d.x)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.14159265);
+ float l=ro<.2?ro/.2:ro<.35?1.+(ro-.2)/.15:ro<.5?2.+(ro-.35)/.15:ro<.75?3.+(ro-.5)/.25:4.+(ro-.75)/.25;l=clamp(l,0.,5.);
+ vec3 a=textureLod(env,vec3(uv,floor(l)),0.).rgb,b=textureLod(env,vec3(uv,min(5.,floor(l)+1.)),0.).rgb;
+ return mix(a,b,fract(l))+amb*(.35+.65*smoothstep(.75,-.1,abs(d.z)));}`;
+
+const METAL = COMMON + `uniform vec3 col;uniform float rough,metal,brushed;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+const vec2 TAP[8]=vec2[8](vec2(-.33,-.94),vec2(.80,-.45),vec2(-.86,.20),vec2(.25,.32),vec2(.92,.35),vec2(-.40,-.20),vec2(-.45,.85),vec2(.35,.92));
+void main(){
+ if(fade<1.&&hash(gl_FragCoord.xy)>=fade)discard;
+ vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;float ro=rough;
+ if(brushed>1.){float k=noise(vec3(op.x*.8,op.y*26.,3.))+.6*noise(vec3(op.x*1.7,op.y*61.,7.))-.8;if(abs(N.z)>.9)N=normalize(N+vec3(0.,.05*k,0.));ro=clamp(ro+.10*k,.05,1.);}
+ float nv=clamp(dot(N,V),.02,1.);
+ vec3 s=(lm*vec4(wp+N*.02,1.)).xyz*.5+.5;s.z-=bias;float vis=0.;
+ if(soft>0.){float a=6.2831853*hash(gl_FragCoord.xy+3.),c=cos(a),q=sin(a);for(int i=0;i<8;i++)vis+=texture(shadow,s+vec3(mat2(c,q,-q,c)*TAP[i]*soft*texel,0.));vis/=8.;}
+ else vis=texture(shadow,s);
+ float nl=dot(N,ld);if(nl<.02)vis*=smoothstep(-.12,.02,nl);
+ vec3 F0=mix(vec3(.04),col,metal);
+ vec4 r=ro*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a4+r.zw;
+ float occ=mix(1.-.90*occGain,1.,vis);
+ vec3 c=E(reflect(-V,N),ro)*(F0*ab.x+ab.y)*occ;if(metal<.5)c+=E(N,1.)*col*occ;
+ if(keyGain>0.&&nl>0.){vec3 H=normalize(V+ld);float nh=max(dot(N,H),0.),a=max(ro*ro,.03),d=nh*nh*(a*a-1.)+1.,D=a*a/(3.14159*d*d),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);
+  vec3 F=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);c+=(D*G*F+col*(1.-metal)/3.14159)*nl*vis*vec3(3.6,3.35,3.0)*keyGain;}
+ o=vec4(min(c,vec3(12.))*dim,1.);}`;
+
+const GLASS = COMMON + `uniform float refl;
+void main(){if(fade<=0.)discard;vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;
+ float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(E(reflect(-V,N),.04)*f*refl*fade*dim,f*refl*fade*.5);}`;
+
+const QUAD = `out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+const orb = (az, el) => [Math.cos(el * RAD) * Math.sin(az * RAD), -Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD)];
+
+async function bytes(url, tick) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const reader = r.body.getReader(), chunks = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; tick(value.length); }
+  const out = new Uint8Array(n); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out.buffer;
+}
+
+export class Viewer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+    Object.assign(this.r, { autoClear: false, outputColorSpace: T.LinearSRGBColorSpace, toneMapping: T.NoToneMapping });
+    this.r.setPixelRatio(1);
+    this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = false;
+    this.cam = new T.PerspectiveCamera(24, 1, 8, 700); this.light = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10);
+    this.meshes = []; this.key = ''; this.samples = 0; this.scale = 1; this.slow = 0; this.budget = REST_SAMPLES;
+    this.dimmed = null;
+  }
+
+  async load(base, progress = () => {}) {
+    const total = 2514940 + 352176 + 786432; let got = 0; const tick = n => progress(Math.min(1, (got += n) / total));
+    const [studio, ...glbs] = await Promise.all([`${base}studio.bin`, `${base}watch.glb`, `${base}movement.glb`].map(u => bytes(u, tick)));
+    const env = new T.DataArrayTexture(new Uint32Array(studio), 256, 128, 6);
+    Object.assign(env, { format: T.RGBFormat, type: T.UnsignedInt5999Type, internalFormat: 'RGB9_E5', minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, needsUpdate: true });
+
+    const v3 = () => ({ value: new T.Vector3() }), f = (value = 0) => ({ value });
+    this.u = { lm: { value: new T.Matrix4() }, ld: v3(), eye: v3(), amb: v3(), env: { value: env }, shadow: { value: null }, er: f(), keyGain: f(1), occGain: f(1), texel: f(1 / SHADOW), bias: f(.002), soft: f(0), seed: f(0) };
+    const make = (fragmentShader, u, x) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...this.u, fade: f(1), dim: f(1), ...u }, side: T.DoubleSide, ...x });
+    const mats = {};
+    for (const k in FINISH) { const [c, ro, m, b] = FINISH[k]; mats[k] = make(METAL, { col: { value: new T.Vector3(...c) }, rough: f(ro), metal: f(m), brushed: f(b) }); }
+    const blend = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
+    mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend);
+
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    for (const g of glbs) {
+      const { scene } = await loader.parseAsync(g, '');
+      scene.traverse(n => {
+        if (!n.isMesh) return;
+        // back to plain millimetres: undo the quantisation the file uses for size
+        let holder = n; while (holder && !holder.userData.part) holder = holder.parent;
+        n.updateMatrix(); const M = n.matrix.clone(); for (let p = n; p !== holder; ) { p = p.parent; p.updateMatrix(); M.premultiply(p.matrix); }
+        const q = n.geometry, P = q.attributes.position, N = q.attributes.normal, a = new Float32Array(P.count * 3), b = new Float32Array(P.count * 3), v = new T.Vector3();
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M).toArray(a, i * 3); v.fromBufferAttribute(N, i).normalize().toArray(b, i * 3); }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(a, 3)); geo.setAttribute('normal', new T.BufferAttribute(b, 3)); geo.setIndex(new T.BufferAttribute(new Uint32Array(q.index.array), 1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
+        const { part, group, material } = holder.userData, mat = mats[material], mesh = new T.Mesh(geo, mat);
+        mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
+        Object.assign(mesh, { part, group: group.replace(/[' ()]/g, ''), layer: LAYER_OF[part], glass: !!mat.transparent, mid: (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2, fade: 1, dim: 1 });
+        mesh.onBeforeRender = () => { if (this.shadowPass) return; mat.uniforms.fade.value = mesh.fade; mat.uniforms.dim.value = mesh.dim; mat.uniformsNeedUpdate = true; };
+        this.meshes.push(mesh); this.scene.add(mesh);
+      });
+    }
+
+    this.shadow = new T.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new T.DepthTexture(SHADOW, SHADOW, T.UnsignedIntType) });
+    this.shadow.depthTexture.compareFunction = T.LessEqualCompare; this.shadow.depthTexture.minFilter = this.shadow.depthTexture.magFilter = T.LinearFilter; this.u.shadow.value = this.shadow.depthTexture;
+    this.depthMat = new T.ShaderMaterial({ vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', side: T.DoubleSide, colorWrite: false });
+    this.hit = new T.MeshBasicMaterial({ side: T.DoubleSide });
+
+    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new T.Scene(); this.quadScene.add(this.quad); this.quadCam = new T.Camera();
+    const flat = { glslVersion: T.GLSL3, vertexShader: QUAD, depthTest: false, depthWrite: false };
+    this.add = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null } }, fragmentShader: 'in vec2 v;out vec4 o;uniform sampler2D t;void main(){o=texture(t,v);}', transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+    this.finish = new T.ShaderMaterial({ ...flat, uniforms: { t: { value: null }, n: f(1), gain: f(1) }, fragmentShader: `in vec2 v;out vec4 o;uniform sampler2D t;uniform float n,gain;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      vec3 tm(vec3 x){return (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
+      void main(){vec4 c=texture(t,v)/n;float a=clamp(c.a,0.,1.);if(a<.001){o=vec4(0.);return;}
+       vec3 x=c.rgb/a*.806*gain;x=clamp(tm(x),0.,1.);x=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));x+=(h(gl_FragCoord.xy)-.5)*1.5/255.;o=vec4(clamp(x,0.,1.)*a,a);}` });
+    this.resize();
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;
+    const d = Math.min(2, devicePixelRatio || 1) * this.scale, W = Math.round(w * d), H = Math.round(h * d);
+    if (W === this.W && H === this.H) return;
+    this.W = W; this.H = H; this.r.setSize(W, H, false);
+    this.rt?.dispose(); this.acc?.dispose();
+    this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
+    this.acc = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false });
+    this.add.uniforms.t.value = this.rt.texture; this.finish.uniforms.t.value = this.acc.texture; this.key = '';
+  }
+
+  /** state: h, sec, rotor, off[], fade[], yaw, pitch, roll, dist, x, y, z, fov, sx, sy, env, amb[3], gain */
+  draw(s) {
+    if (!this.rt) return false;
+    const key = JSON.stringify(s, (_, v) => typeof v === 'number' ? Math.round(v * 2000) / 2000 : v) + (this.dimmed ? [...this.dimmed].join() : '') + this.W + 'x' + this.H;
+    const moving = key !== this.key;
+    if (moving) { this.key = key; this.samples = 0; this.place(s); }
+    else if (this.samples >= this.budget) return false;
+    if (moving) this.sample(s, 0, false);
+    else { this.sample(s, this.samples, true); if (this.samples < this.budget) this.sample(s, this.samples, true); }
+    this.finish.uniforms.n.value = this.samples; this.finish.uniforms.gain.value = s.gain ?? 1;
+    this.quad.material = this.finish; this.r.setRenderTarget(null); this.r.setClearColor(0, 0); this.r.clear(); this.r.render(this.quadScene, this.quadCam);
+    if (moving) this.pace(); else this.last = 0;
+    return true;
+  }
+
+  // Lowers the resolution once or twice on a device that cannot keep up.
+  pace() {
+    const now = performance.now(), dt = now - (this.last || now); this.last = now;
+    if (dt > 34 && dt < 400) this.slow++; else if (dt) this.slow = Math.max(0, this.slow - .5);
+    if (this.slow > 14 && this.scale > .5) { this.scale *= .75; this.slow = 0; this.resize(); }
+  }
+
+  place(s) {
+    const cache = {};
+    for (const o of this.meshes) {
+      const p = cache[o.group] ??= pose(o.group, s.h, s.sec, s.rotor), a = p[0] * RAD, c = Math.cos(a), q = Math.sin(a), z = s.off[o.layer];
+      o.matrixWorld.set(c, -q, 0, p[1] - (p[1] * c - p[2] * q), q, c, 0, p[2] - (p[1] * q + p[2] * c) + p[3], 0, 0, 1, z, 0, 0, 0, 1);
+      o.z = o.mid + z; o.fade = s.fade[o.layer]; o.dim = this.dimmed && !this.dimmed.has(o.part) ? .13 : 1; o.shown = o.fade > .004 && !this.hidden?.has(o.part);
+    }
+    const yaw = s.yaw * RAD, pt = s.pitch * RAD, d = [Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt)];
+    this.sx = s.sx; this.sy = s.sy;
+    this.dir = d; this.el = Math.asin(d[2]) / RAD;
+    const c = this.cam, up = new T.Vector3(0, 1, 0).applyAxisAngle(new T.Vector3(...d), s.roll * RAD);
+    // hold the framing on narrow screens: fov is the vertical angle for a square or wider view
+    const aspect = this.W / this.H, fit = Math.min(1, aspect / (s.wide ?? .92));
+    c.fov = 2 * Math.atan(Math.tan(s.fov * RAD / 2) / fit) / RAD; c.aspect = aspect; c.near = Math.max(1, s.dist - 90); c.far = s.dist + 140;
+    c.up.copy(up); c.position.set(s.x + s.dist * d[0], s.y + s.dist * d[1], s.z + s.dist * d[2]); c.lookAt(s.x, s.y, s.z); c.updateMatrixWorld();
+    let lo = 0, hi = 0; s.off.forEach((z, i) => { if (s.fade[i] > .01) { lo = Math.min(lo, z); hi = Math.max(hi, z); } });
+    this.span = [(lo + hi) / 2, 25.5 + (hi - lo) / 2];
+    this.u.eye.value.copy(c.position); this.u.er.value = s.env * RAD; this.u.amb.value.set(...s.amb);
+  }
+
+  sample(s, i, resting) {
+    const { r, u, cam, light: l } = this, [zc, rad] = this.span, sg = Math.max(-1, Math.min(1, this.el / 22));
+    // resting samples alternate the key light and the sky, as the still renders do
+    const sky = resting && i % 2 === 1, q = (i >> 1) % 24, nq = 24;
+    const [az, el] = !resting ? [-48 + s.env * .5, 48] : sky ? [360 * (q + .5) / nq * 5 + 20, 90 - Math.asin(Math.sqrt(.05 + .75 * halton(q + 1, 2))) / RAD] : [-48 + s.env * .5 + (halton(q + 1, 2) - .5) * 34, 48 + (halton(q + 1, 3) - .5) * 26];
+    const L = u.ld.value.fromArray(orb(az, sg * el)), k = rad + 10;
+    Object.assign(l, { left: -rad, right: rad, top: rad, bottom: -rad, near: 1, far: 2 * rad + 20 }); l.position.set(L.x * k, L.y * k, L.z * k + zc); l.up.set(0, 1, .01); l.lookAt(0, 0, zc); l.updateMatrixWorld(); l.updateProjectionMatrix();
+    u.lm.value.multiplyMatrices(l.projectionMatrix, l.matrixWorldInverse); u.bias.value = .06 / (l.far - l.near);
+    u.soft.value = resting ? 0 : 5 * 25.5 / rad; u.keyGain.value = !resting ? 1 : sky ? 0 : 2; u.occGain.value = resting ? 1 : .62; u.seed.value = resting ? i * 1.37 : 0;
+
+    this.shadowPass = true;
+    for (const o of this.meshes) o.visible = o.shown && !o.glass && o.fade > .5;
+    this.scene.overrideMaterial = this.depthMat; r.setRenderTarget(this.shadow); r.setClearColor(0, 0); r.clear(); r.render(this.scene, l); this.scene.overrideMaterial = null; this.shadowPass = false;
+
+    const side = this.dir[2] < 0 ? 1 : -1;
+    for (const o of this.meshes) { o.visible = o.shown; o.renderOrder = o.glass ? 1e4 : side * o.z; }
+    const jx = resting ? halton(i + 1, 2) - .5 : 0, jy = resting ? halton(i + 1, 3) - .5 : 0;
+    cam.setViewOffset(this.W, this.H, jx - s.sx * this.W, jy - s.sy * this.H, this.W, this.H);
+    r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
+    this.quad.material = this.add; r.setRenderTarget(this.acc); if (!this.samples) r.clear(); r.render(this.quadScene, this.quadCam);
+    this.samples++;
+  }
+
+  /** The part under a point given in canvas pixels, or null. */
+  pick(x, y) {
+    const rc = new T.Raycaster(), c = this.canvas; this.cam.setViewOffset(this.W, this.H, -this.sx * this.W, -this.sy * this.H, this.W, this.H);
+    rc.setFromCamera(new T.Vector2(x / c.clientWidth * 2 - 1, 1 - y / c.clientHeight * 2), this.cam);
+    const see = this.meshes.filter(o => o.shown && !o.glass && o.fade > .5); see.forEach(o => { o.keep = o.material; o.material = this.hit; });
+    const h = rc.intersectObjects(see, false)[0]; see.forEach(o => { o.material = o.keep; });
+    return h ? h.object.part : null;
+  }
+}
