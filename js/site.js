@@ -204,7 +204,7 @@ function relax(dt) {
 }
 let told = '';
 function tell(s) {
-  if (s.name === 'hero' && viewer.rt) { const h = local(), t = `At ${clock(h)}, your time, the tree is ${Math.round(100 * grow(h))}% grown.`; if (t !== told) $('#now').textContent = told = t; }
+  if (s.name === 'hero' && viewer.rt) { const h = local(), t = `It is ${clock(h)}. Your tree is ${Math.round(100 * grow(h))}% grown.`; if (t !== told) $('#now').textContent = told = t; }
   if (s.name === 'day') {
     const h = 6 + 24 * clamp((s.p - .03) / .94), g = Math.round(100 * grow(h)), [r, gg, b] = sky(h);
     $('#clock').textContent = clock(h); $('#grown').replaceChildren(el('span', { textContent: `${g}% grown` }), el('span', { textContent: `Trunk raised ${(5 * grow(h)).toFixed(1)} mm` })); curveTo(h);
@@ -219,5 +219,5 @@ addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
 const loaded = $('#load i');
 viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(() => { $('#load').classList.add('done'); born = performance.now() / 1000; })
-  .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'The live 3D watch needs WebGL 2, which this browser does not offer. The film and photographs below show the same model.'; });
+  .catch(e => { console.error(e); document.body.classList.add('no3d'); $('#now').textContent = 'This browser cannot show the watch in 3D. The film below shows it in motion.'; });
 window.watch = { viewer, SCENES, E, goal };

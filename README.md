@@ -1,8 +1,12 @@
-# Growing tree watch
+# L’dor V’dor
 
-An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, built on a Sellita SW300-1. This repository holds the showcase site and the open design files, revision F.
+From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, built on a Sellita SW300-1. This repository holds the showcase site and the open design files, revision F.
 
-**Nothing has been built yet.** The design is checked by computer only. Shock, wear, water resistance and fit on a real movement are unproven. Section 8 of the specification lists every open value.
+**Nothing has been built yet.** Section 8 of the specification lists every open value.
+
+Checked by computer: no collisions at 82 positions through 24 hours, no overlapping parts in CAD, both glasses at 3 bar by hand calculation, and the case, holder and clamps laid out to Sellita's published dimensions.
+
+Still to prove on a prototype: shock on boughs 0.12 mm thick, wear, running force, power reserve with the tree attached, water resistance, the threaded bezel, fit on a real movement, and a watchmaker's review.
 
 ## Run the site
 

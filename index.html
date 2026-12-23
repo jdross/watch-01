@@ -2,27 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Growing tree watch</title>
-<meta name="claude:search" content="A showcase site for an automatic wristwatch design whose single complication is a gold tree that grows from 06:00 to 18:00 and withdraws overnight. Visitors scroll through a day, watch the film, see the mechanism run in live 3D, take the watch apart part by part, and download the open drawings and CAD files. Looks like a dark studio product page.">
+<title>L’dor V’dor</title>
+<meta name="claude:search" content="Showcase page for L’dor V’dor, an automatic wristwatch design whose single complication is a gold tree that grows from 06:00 to 18:00 and withdraws overnight. Visitors scroll through a day, watch the film, see the mechanism run in live 3D, take the watch apart part by part, and download the open drawings and CAD files. Looks like a dark studio product page.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="An automatic watch with one complication: a gold tree that grows from six in the morning to six in the evening. Run it, take it apart, and download every drawing.">
+<meta name="description" content="From generation to generation. An automatic watch with a gold tree that grows through the day and rests at night.">
 <meta name="theme-color" content="#080706">
-<meta property="og:title" content="Growing tree watch">
-<meta property="og:description" content="An automatic watch with one complication: a gold tree that grows through the day. Open design files.">
+<meta property="og:title" content="L’dor V’dor">
+<meta property="og:description" content="From generation to generation. An automatic watch with a gold tree that grows through the day and rests at night.">
 <meta property="og:image" content="assets/photos/share.jpg">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<a class="skip" href="#files">Skip to the open files</a>
+<a class="skip" href="#files">Skip to the files</a>
 <div id="sky"></div>
 <canvas id="watch" aria-hidden="true"></canvas>
 
 <header id="bar">
-  <a href="#top" class="mark">Growing tree</a>
+  <a href="#top" class="mark">L’dor V’dor</a>
   <nav aria-label="Sections">
-    <a href="#day">The day</a><a href="#film">Film</a><a href="#mechanism">Mechanism</a><a href="#making">Making</a><a href="#explore">Take it apart</a><a href="#files" class="pill">Open files</a>
+    <a href="#day">The day</a><a href="#film">Film</a><a href="#mechanism">Mechanism</a><a href="#making">Making</a><a href="#explore">Explore</a><a href="#files" class="pill">Files</a>
   </nav>
 </header>
 
@@ -31,9 +31,10 @@
 <section class="scene hero" data-scene="hero">
   <div class="pin">
   <div class="words">
-    <h1>A tree that grows with the day</h1>
-    <p>An automatic watch with one complication. A gold tree rises from its roots at six in the morning, stands full at six in the evening, and withdraws overnight.</p>
-    <p class="now" id="now" aria-live="off">Loading the watch</p>
+    <h1>L’dor V’dor</h1>
+    <p class="tag">From generation to generation.</p>
+    <p>A gold tree lives inside this watch. It rises with the morning, stands at its full height by evening, and draws in while you sleep. Tomorrow, it grows again.</p>
+    <p class="now" id="now" aria-live="off">The tree is waking</p>
   </div>
   <i class="box"></i>
   <div class="load" id="load"><i></i></div>
@@ -45,12 +46,12 @@
     <div class="clock"><b id="clock">06:00</b><span id="grown">Resting</span></div>
     <i class="box"></i>
     <div class="phases" id="phases">
-      <p data-from="6">At six only the young crown shows. The trunk is down behind the roots.</p>
-      <p data-from="8.5">The trunk climbs. Seven pairs of boughs slide out of it, each along its own arc.</p>
-      <p data-from="13">By mid-afternoon the lowest boughs start to hang.</p>
-      <p data-from="17.4">Six in the evening. Full height, and it holds there for three hours.</p>
-      <p data-from="21">From nine it draws back in, a little faster than it grew.</p>
-      <p data-from="27.5">Before dawn it is small again.</p>
+      <p data-from="6">Six in the morning. Only the young crown shows above the roots.</p>
+      <p data-from="8.5">The trunk climbs. Seven pairs of boughs reach out from it, each along its own arc.</p>
+      <p data-from="13">Afternoon. The lowest boughs grow heavy, and begin to hang.</p>
+      <p data-from="17.4">Six in the evening. Full height. For three hours, it simply stands.</p>
+      <p data-from="21">At nine it starts to draw in, a little faster than it grew.</p>
+      <p data-from="27.5">Before dawn it is small again, and ready.</p>
     </div>
     <svg id="curve" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="track"/><path class="done"/></svg>
     <div class="hours" aria-hidden="true"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span></div>
@@ -60,8 +61,8 @@
 <section class="solid film" id="film">
   <div class="wrap filmgrid">
     <div>
-      <h2>Forty seconds, no sound</h2>
-      <p>A day of growth, the watch taken apart and put back together, and the mechanism running on its own. Every frame is rendered from the model you can take apart below.</p>
+      <h2>Watch it grow</h2>
+      <p>A whole day passes in moments. Then the watch opens, layer by layer, to show what moves the tree.</p>
       <div class="btns"><button id="play" class="btn" type="button">Play</button><button id="full" class="btn line" type="button">Full screen</button></div>
     </div>
     <video id="movie" src="assets/film/growing-tree.mp4" poster="assets/film/poster.jpg" width="1080" height="1350" muted playsinline loop preload="none" aria-label="Film of the watch: a day of growth, the parts taken apart and the mechanism"></video>
@@ -92,25 +93,24 @@
 
 <section class="solid paper case" id="case">
   <div class="wrap">
-    <h2>9.4 mm, back glass to front</h2>
-    <p class="lead">The tree and its drive add 3.36 mm to the movement. The case hides the rest in a single curve that runs from the back window to the front glass, with no step to catch a cuff.</p>
+    <h2>9.4 mm, in a single curve</h2>
+    <p class="lead">The tree, and everything that moves it, takes up just 3.36 mm. Around it the case runs in one unbroken line, from the window at the back to the glass at the front, with nothing to catch a cuff.</p>
     <div class="profile">
       <ul class="stack" id="heights" aria-label="What makes up the height"></ul>
-      <figure><img src="assets/photos/side.jpg" width="1080" height="560" loading="lazy" alt="The case from the side: one curve from back to glass, slim lugs, rope-edged crown"><figcaption>40 mm across. The crown is edged with 30 twisted strands.</figcaption></figure>
+      <figure><img src="assets/photos/side.jpg" width="1080" height="560" loading="lazy" alt="The case from the side: one curve from back to glass, slim lugs, rope-edged crown"><figcaption>40 mm across, with a crown edged in 30 twisted strands.</figcaption></figure>
     </div>
   </div>
 </section>
 
 <section class="solid photos" id="photographs">
-  <div class="wrap row"><h2>Rendered photographs</h2>
-    <div class="arrows"><button type="button" class="round" data-go="-1" aria-label="Previous photograph">&#8592;</button><button type="button" class="round" data-go="1" aria-label="Next photograph">&#8594;</button></div></div>
-  <div class="reel" id="reel" tabindex="0" aria-label="Rendered photographs"></div>
-  <p class="wrap small">Rendered from the design model. No watch has been made yet.</p>
+  <div class="wrap row"><h2>In every light</h2>
+    <div class="arrows"><button type="button" class="round" data-go="-1" aria-label="Previous picture">&#8592;</button><button type="button" class="round" data-go="1" aria-label="Next picture">&#8594;</button></div></div>
+  <div class="reel" id="reel" tabindex="0" aria-label="Pictures of the watch"></div>
 </section>
 
 <section class="scene explore" id="explore" data-scene="explore" aria-label="Take it apart">
   <div class="stagearea" id="stage"></div>
-  <div class="intro"><h2>Take it apart</h2><p>Drag to turn it. Tap a part to see what it is made of and get its files.</p></div>
+  <div class="intro"><h2>Take it apart</h2><p>Drag to turn it. Tap any part to see what it is made of.</p></div>
   <i class="box"></i>
   <aside id="part" hidden>
     <button type="button" class="close" id="unpick" aria-label="Clear selection">&#215;</button>
@@ -127,10 +127,17 @@
   </div>
 </section>
 
+<section class="solid closing" id="name">
+  <div class="wrap">
+    <h2>From generation to generation</h2>
+    <p>That is what L’dor V’dor means. What was handed to us, we tend. What we tend, we hand on. The tree says the same thing in gold: it grows, it rests, and in the morning it begins again.</p>
+  </div>
+</section>
+
 <section class="solid paper files" id="files">
   <div class="wrap">
-    <h2>Take the files</h2>
-    <p class="lead">Everything needed to understand, change or make this watch is here, in formats any workshop can open. Dimensions are in millimetres.</p>
+    <h2>Handed on to you</h2>
+    <p class="lead">A watch with this name should not be kept to itself. Every drawing, every model and every dimension is here, open to anyone.</p>
     <div class="bundles" id="bundles"></div>
     <div class="row find"><h3>Every part</h3><label for="find" class="hide">Find a part</label><input id="find" type="search" placeholder="Find a part, material or process" autocomplete="off"></div>
     <div id="parts"></div>
@@ -138,30 +145,12 @@
   </div>
 </section>
 
-<section class="solid status" id="status">
-  <div class="wrap">
-    <h2>A design, not yet a watch</h2>
-    <div class="two">
-      <div><h3>Checked, on a computer</h3><ul>
-        <li>No collisions at 82 positions through 24 hours.</li>
-        <li>No parts overlapping in the CAD model.</li>
-        <li>Both glasses at 3 bar, by hand calculation.</li>
-        <li>Case, holder and clamps laid out to Sellita&#8217;s published dimensions for the SW300-1.</li></ul></div>
-      <div><h3>Still to prove, on a prototype</h3><ul>
-        <li>Shock on boughs 0.12 mm thick.</li>
-        <li>Wear, running force and power reserve with the tree attached.</li>
-        <li>Water resistance and the strength of the threaded bezel.</li>
-        <li>Fit on a real movement, and a watchmaker&#8217;s review.</li></ul></div>
-    </div>
-    <p>Section 8 of the specification lists every open value and what would close it.</p>
-  </div>
-</section>
 </main>
 
 <footer><div class="wrap row">
-  <p>Growing tree watch, revision F. 40 &#215; 9.4 mm, Sellita SW300-1.</p>
-  <p><a href="https://github.com/jdross/watch-01">Source on GitHub</a> &#160; <a href="https://github.com/jdross/watch-01/blob/HEAD/LICENSE.md">License</a></p>
-  <p class="small">Sellita is a trademark of its owner, which has no part in this project. The movement shown is a visual stand-in.</p>
+  <p>L’dor V’dor. Automatic, 40 &#215; 9.4 mm.</p>
+  <p><a href="https://github.com/jdross/watch-01">GitHub</a> &#160; <a href="https://github.com/jdross/watch-01/blob/HEAD/LICENSE.md">License</a></p>
+  <p class="small">Images are renderings. Sellita is a trademark of its owner, which has no part in this watch.</p>
 </div></footer>
 <script type="module" src="js/site.js"></script>
 </body>
