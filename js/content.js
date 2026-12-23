@@ -41,4 +41,4 @@ export const GROUPS = [
   ['Boughs and leaves', n => n >= 400 && n < 500], ['Hands', n => n >= 500 && n < 600], ['Case, glass and crown', n => n >= 600],
 ];
 
-export const LICENCE = '';
+export const LICENCE = 'Use, change, make and sell the design under CERN-OHL-P 2.0. The site code is MIT. Keep the notices. There is no warranty, and the Sellita movement is not included.';
