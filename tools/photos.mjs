@@ -2,7 +2,9 @@
 //   python3 -m http.server 8111   (in the root folder), then   node tools/photos.mjs [name ...]
 // Needs: npm i playwright sharp
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'), sharp = createRequire(import.meta.url)('sharp');
+const lettering = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<svg class="name".*?<\/svg>/s)[0];   // the lettering, as on the page
 const out = new URL('../assets/photos/', import.meta.url).pathname;
 
 const FRONT = { width: 1080, mm: 51.5, dist: 150, yaw: 5, pitch: -2, env: 6 };
@@ -38,7 +40,7 @@ await Promise.all([0, 1, 2].map(async () => {
     if (name === 'share') {
       const card = await b.newPage({ viewport: { width: 1200, height: 630 } });
       await card.goto('http://127.0.0.1:8111/LICENSE.md');
-      await card.setContent(`<style>@font-face{font-family:F;src:url(http://127.0.0.1:8111/assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2);font-weight:300 900}body{margin:0;background:#080706;font-family:F;color:#f6f2ea}img{position:absolute;right:0;top:0;width:640px}div{position:absolute;left:72px;top:252px}h1{font-size:64px;font-weight:400;letter-spacing:.16em;white-space:nowrap;margin:0;line-height:1;color:transparent;background:linear-gradient(100deg,#f6cdb0,#dd9468 48%,#f0bd99 78%,#cf8a60);background-clip:text}i{font-style:normal;margin:0 -.06em 0 -.12em}p{font-size:30px;color:#cfc8bd;margin:24px 0 0}</style><img src="${url}"><div><h1>L<i>\u2019</i>DOR V<i>\u2019</i>DOR</h1><p>From generation to generation</p></div>`);
+      await card.setContent(`<style>@font-face{font-family:F;src:url(http://127.0.0.1:8111/assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2);font-weight:300 900}body{margin:0;background:#080706;font-family:F;color:#f6f2ea}img{position:absolute;right:0;top:0;width:640px}div{position:absolute;left:72px;top:252px}svg{display:block;width:468px}p{font-size:30px;color:#cfc8bd;margin:24px 0 0}</style><img src="${url}"><div>${lettering}<p>From generation to generation</p></div>`);
       await card.evaluate(() => document.fonts.ready); await card.waitForTimeout(500);
       await sharp(await card.screenshot({ timeout: 120000 })).jpeg({ quality: 88 }).toFile(`${out}share.jpg`); console.log(name); await card.close(); continue;
     }
