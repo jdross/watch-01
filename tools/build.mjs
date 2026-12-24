@@ -12,4 +12,5 @@ const page = `${root}index.html`, set = (html, file, v) => { if (!html.includes(
 let html = fs.readFileSync(page, 'utf8');
 for (const f of ['js/site.min.js', 'css/site.css']) html = set(html, f, mark([f]));
 for (const f of ['assets/model/front.bin', 'assets/model/studio.bin']) html = set(html, f, model);
+for (const f of ['ldor-vdor.mp4', 'ldor-vdor-720.mp4', 'poster.webp'].map(f => `assets/film/${f}`)) html = set(html, f, mark([f]));
 fs.writeFileSync(page, html);
