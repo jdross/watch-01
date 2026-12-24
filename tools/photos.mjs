@@ -35,7 +35,7 @@ await Promise.all([0, 1, 2].map(async () => {
     if (name === 'share') {
       const card = await b.newPage({ viewport: { width: 1200, height: 630 } });
       await card.goto('http://127.0.0.1:8111/LICENSE.md');
-      await card.setContent(`<style>@font-face{font-family:F;src:url(http://127.0.0.1:8111/assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2);font-weight:300 900}body{margin:0;background:#080706;font-family:F;color:#f6f2ea}img{position:absolute;right:0;top:0;width:640px}div{position:absolute;left:72px;top:206px}h1{font-size:92px;font-weight:400;letter-spacing:-.018em;margin:0;line-height:1}p{font-size:30px;color:#e2a07a;margin:26px 0 0}</style><img src="${url}"><div><h1>L\u2019dor V\u2019dor</h1><p>From generation to generation.</p></div>`);
+      await card.setContent(`<style>@font-face{font-family:F;src:url(http://127.0.0.1:8111/assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2);font-weight:300 900}body{margin:0;background:#080706;font-family:F;color:#f6f2ea}img{position:absolute;right:0;top:0;width:640px}div{position:absolute;left:72px;top:252px}h1{font-size:64px;font-weight:400;letter-spacing:.16em;white-space:nowrap;margin:0;line-height:1;color:transparent;background:linear-gradient(100deg,#f6cdb0,#dd9468 48%,#f0bd99 78%,#cf8a60);background-clip:text}i{font-style:normal;margin:0 -.06em 0 -.12em}p{font-size:30px;color:#cfc8bd;margin:24px 0 0}</style><img src="${url}"><div><h1>L<i>\u2019</i>DOR V<i>\u2019</i>DOR</h1><p>From generation to generation</p></div>`);
       await card.evaluate(() => document.fonts.ready); await card.waitForTimeout(500);
       await sharp(await card.screenshot()).jpeg({ quality: 88 }).toFile(`${out}share.jpg`); console.log(name); await card.close(); continue;
     }
