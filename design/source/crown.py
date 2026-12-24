@@ -9,7 +9,7 @@ def ring(t,per=6):
 BODY=[(19.770, 0), (19.770, 1.95), (19.950, 2.05), (20.010, 2.25), (20.950, 2.25), (20.950, 2.42), (21.048, 2.409), (21.140, 2.377), (21.219, 2.326), (21.279, 2.26), (21.317, 2.183), (21.330, 2.111), (21.330, 2.02), (21.220, 1.98), (21.220, 1.84), (21.500, 1.84), (21.590, 1.8), (21.640, 1.7), (21.686, 1.3), (21.723, 0.85), (21.744, 0.4), (21.750, 0)]   # x, radius: collar, core, rounded shoulder, groove, raised center
 CAP=14   # first point of the raised center
 def partdown(FR):
-    T=[0,.12,.3,.5,.7,.88,1]; s='partdown 2\npart "Crown and stem" {\n  material "316L stainless" (density: 8 g/cm3)\n  color "#cfd3d9"\n  made by turn then mill\n  // The body: collar, shoulder, groove and raised center\n'
+    T=[0,.12,.3,.5,.7,.88,1]; s='partdown 2\npart "Crown and stem" {\n  material "18k rose gold" (density: 15 g/cm3)\n  color "#dda184"\n  made by turn then mill\n  // The body: collar, shoulder, groove and raised center\n'
     s+=f"  sketch half on xz {{ half = polygon([{', '.join(f'[{x:.3f}, {CY+r:.3f}]' for x,r in BODY)}]) }}\n  disc = revolve(half, axis: x, at: {CY})\n  // The twisted rope edge\n"
     for i,t in enumerate(T): s+=f"  sketch rope_{i} on yz({X0+(X1-X0)*t:.3f}) {{ outline = polygon([{', '.join(f'[{y:.4f}, {z:.4f}]' for y,z in ring(t))}]) }}\n"
     s+=f"  rope = loft([{', '.join(f'rope_{i}' for i in range(len(T)))}])\n  sketch stem_plan on yz(12.9) {{ stem = circle(r: 0.45, center: [0, {CY}]) }}\n  stem = extrude(stem_plan, 7.1)\n"

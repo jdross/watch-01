@@ -27,7 +27,7 @@ RGOLD=mat('rose',(.80,.40,.25),.27,noise=.07,nscale=3); RG2=mat('rosebough',(.82
 YG=mat('yellow',(1.,.70,.26),.17,noise=.05,nscale=3); MOTG=mat('mottogold',(1.,.72,.28),.2)
 BLK=mat('black',(.040,.043,.050),.38,noise=.06,nscale=1.5); BLK2=mat('blackring',(.022,.024,.028),.42); EAR=mat('earth',(.028,.028,.032),.5,noise=.08,nscale=3)
 CAMM=mat('cam',(.10,.105,.12),.26); CAMW=mat('camtrack',(.95,.62,.36),.18)
-STL=mat('steel',(.72,.73,.75),.16); CASEP=mat('casepolish',(.66,.67,.69),.09); CASES=mat('casesatin',(.60,.61,.63),.27,noise=.03,nscale=2); WGM=mat('white',(.86,.86,.85),.13)
+STL=mat('steel',(.72,.73,.75),.16); CASEP=mat('casepolish',(.86,.47,.30),.10); CASES=mat('casesatin',(.78,.42,.265),.30,noise=.03,nscale=2); WGM=mat('white',(.86,.86,.85),.13)
 CUB=mat('cube',(.90,.60,.34),.22); NIP=mat('nip',(.50,.43,.36),.25); RUBY=mat('ruby',(.55,.01,.05),.05,metal=0,coat=1); RUB=mat('rubber',(.02,.02,.02),.6,metal=0)
 MOVM=mat('movement',(.60,.60,.62),.3,noise=.05,nscale=1.2); RHOD=mat('rhod',(.6,.61,.63),.3); RHB=mat('rhodb',(.75,.76,.78),.22); TUNG=mat('tung',(.4,.4,.42),.25); DKS=mat('dksteel',(.3,.31,.33),.25); MOVB=mat('movbridge',(.52,.53,.55),.24); INK=mat('ink',(.006,.006,.007),.6,metal=0)
 GLS=thin_glass('sapphire',(1,1,1),.55); GLB=thin_glass('smoked',(.80,.82,.85),.8)

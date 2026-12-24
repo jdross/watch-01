@@ -1,6 +1,6 @@
 # L’dor V’dor
 
-From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, around a Sellita SW300-1. This repository holds the showcase site and the open design files, revision G.
+From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, around a Sellita SW300-1. This repository holds the showcase site and the open design files, revision H.
 
 Acceptance tests and open values are in sections 7 and 8 of the specification.
 

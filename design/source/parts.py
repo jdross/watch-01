@@ -145,13 +145,13 @@ _zs=[CG.ZJ,-2.75,-2.45,-2.25,-1.6,-1.0,-.4,.4,1.0,1.30,CG.ZB]; _cs=[]
 for _a,_b in zip(_zs,_zs[1:]):
     _m=(_a+_b)/2; _g=body(CG.rout(_m),23.3 if _m<-1.6 else 22.6 if _m<.5 else 20.5) if _a>=-2.45 else C(CG.rout(_m),q=90)
     _g=_g.difference(C(14.9 if _b<=-2.25 else 16.25 if _b<=-1.0 else 17.6,q=90)); _cs.append((_g.difference(_hol(.40)) if _b<=-2.45 else _g.difference(ring(18.50,19.00)) if _a==1.30 else _g,_a,_b))
-add(602,'case','Case',_cs+[(ring(17.6,18.20),CG.ZB,3.00)],SS,'Mirror all over; lug edges rounded','CNC mill and turn, hand finish',color='#b9bdc4',note='Neck thread 36.5 x 0.35 for the bezel. Steps drawn here only show the levels: the outside is one smooth curve, see the case figure.')
+add(602,'case','Case',_cs+[(ring(17.6,18.20),CG.ZB,3.00)],AU5,'Mirror all over; lug edges rounded','CNC mill and turn, hand finish',color='#dda184',note='Neck thread 36.5 x 0.35 for the bezel. Steps drawn here only show the levels: the outside is one smooth curve, see the case figure.')
 _bz=[(CG.ZB,2.0,18.24),(2.0,2.5,18.24),(2.5,3.05,18.24),(3.05,3.58,17.70),(3.58,3.95,17.35),(3.95,4.25,18.32),(4.25,4.45,18.32),(4.45,4.55,18.32)]
-add(615,'bezel','Bezel',[(ring(i,CG.rout((a+b)/2) if b<2.1 or a>2.1 else 20.0),a,b) for a,b,i in _bz],SS,'Mirror all over','Turn, thread 36.5 x 0.35, hand finish',color='#b9bdc4',note='Screws onto the case neck and clamps the tree module through the base ring. Outside: one smooth curve with the case. Finish both screwed together. See the case figure.')
+add(615,'bezel','Bezel',[(ring(i,CG.rout((a+b)/2) if b<2.1 or a>2.1 else 20.0),a,b) for a,b,i in _bz],AU5,'Mirror all over','Turn, thread 36.5 x 0.35, hand finish',color='#dda184',note='Screws onto the case neck and clamps the tree module through the base ring. Outside: one smooth curve with the case. Finish both screwed together. See the case figure.')
 add(616,'bezel_gasket','Bezel O-ring',[(ring(18.55,18.95),1.30,1.60)],'Hytrel or nitrile (NBR 70)','As moulded','Bought, 37.1 x 0.40',color='#222222')
 add(603,'crystal','Front crystal',[(C(18.0,q=90),3.95,4.85)],'Sapphire','Flat, anti-reflective both faces, top edge rounded 0.30','Bought to drawing',color='#dfeaf2')
 add(604,'crystal_gasket','Crystal gasket',[(ring(18.0,18.34),3.97,4.55)],'Hytrel or nylon 6.6','As moulded','Bought to size',color='#e8e8e8')
-# Hebrew engraved in the case back, on the steel ring around the window. One line, centered at 12.
+# Hebrew engraved in the case back, on the gold ring around the window. One line, centered at 12.
 # Laid out as seen from the back (right to left), then mirrored into the dial-side frame that every part uses.
 HEBF=FontProperties(fname='fonts/FrankRuhlLibre-Hebrew-Bold.ttf')
 HBASE,HH,HGAP,HWORD,HDEEP=14.25,1.95,.42,1.35,.12   # baseline radius, letter height, letter gap, word gap, depth
@@ -170,7 +170,7 @@ _zs=[-4.55,-4.45,-4.30,-4.10,-3.97,-3.75,CG.ZS,-3.40,CG.ZJ]; _bk=[]
 for _a,_b in zip(_zs,_zs[1:]):
     _ri=13.2 if _b<=-3.97 else 12.9 if _b<=-3.40 else 13.7
     _bk.append((C(CG.rout((_a+_b)/2),q=90).difference(C(_ri,q=60)).difference(_hol(.66 if _b<=CG.ZS else .45)),_a,_b))
-add(605,'case_back','Case back',_bk+[(ring(13.7,14.87),CG.ZJ,-3.08),(ring(13.7,14.53),-3.08,-2.56),(ring(13.7,14.87),-2.56,-2.36)],SS,'Mirror; Hebrew letters engraved into the dome, floor laser-blackened','Turn, drill, 5-axis engrave',color='#b9bdc4',note='Outside: smooth curve, continuous with the case. Finish both screwed together. See the case figure.')
+add(605,'case_back','Case back',_bk+[(ring(13.7,14.87),CG.ZJ,-3.08),(ring(13.7,14.53),-3.08,-2.56),(ring(13.7,14.87),-2.56,-2.36)],AU5,'Mirror; Hebrew letters engraved into the dome, floor laser-blackened','Turn, drill, 5-axis engrave',color='#dda184',note='Outside: smooth curve, continuous with the case. Finish both screwed together. See the case figure.')
 add(607,'back_gasket','Back O-ring',[(ring(14.53,14.9),-3.06,-2.58)],'Hytrel or nitrile (NBR 70)','As moulded','Bought, 28.9 x 0.45',color='#222222')
 add(608,'back_screw','Case back screw S0.8',[(_hol(.60),-3.83,CG.ZS),(_hol(.38),CG.ZS,-2.50)],SS,'Polished head','Bought or turned',qty=6,color='#c3c8cf')
 add(606,'back_crystal','Back crystal',[(C(13.17,q=60),-4.55,-3.97)],'Sapphire, smoked','Flat, edge rounded 0.10','Bought to drawing',color='#8b929b')
