@@ -1,4 +1,4 @@
-// The words and lists on the page. Figures come from the specification, revision F.
+// The words and lists on the page. Figures come from the specification, revision G.
 
 // What the tree is set upon, in place before the first step.
 export const GROUND = ['movement', 'plate', 'drive', 'cam', 'bridge', 'slide', 'roller'];
@@ -9,7 +9,7 @@ export const MAKING = [
   { layers: ['ring', 'hands'], title: 'The hands', text: 'Two slim lines of white gold to tell the time. At six o\u2019clock, the name.' },
   { layers: ['case', 'back', 'bezel', 'glass'], title: 'The case', text: 'Steel, polished by hand into a single soft curve. The glass closes over the tree, and the day begins.' },
 ];
-function BOUGHS() { return [0, 1, 2, 3, 4, 5, 6, 7].map(k => `b${k}`); }
+function BOUGHS() { return [0, 1, 2, 3, 4, 5].map(k => `b${k}`); }
 
 export const PHOTOS = [
   ['canopy', 2160, 1350, 'The canopy, late afternoon'], ['six-morning', 1080, 1350, 'Six in the morning'], ['midday', 1080, 1350, 'Midday'], ['six-evening', 1080, 1350, 'Six in the evening'],

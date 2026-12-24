@@ -1,7 +1,7 @@
 // How every part moves, taken from the design's own geometry (design/source/geo.py, check.py).
 // Units are millimetres and degrees. Hours run from 6 (06:00) to 30 (06:00 the next day).
 
-export const LIFT = 5, MODULE = .06, Z0 = 10, XP = 1.365, YP = -2.6;
+export const LIFT = 5, MODULE = .08, Z0 = 8, XP = 1.415, YP = -2.6;
 
 const smooth = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
 
@@ -18,7 +18,7 @@ export const clock = h => {
 
 // Boughs: internal teeth, arc centre height, pinion teeth.
 const BOUGH = {};
-for (const [k, N, y0, z] of [[7, 182, -3.7, 19], [6, 225, -3.4, 19], [5, 282, -3.4, 18], [4, 358, -3.2, 17], [3, 492, -3, 16], [2, 792, -3, 15], [1, 1658, -3, 14]]) {
+for (const [k, N, y0, z] of [[5, 144, -3.7, 15], [4, 198, -3.3, 14], [3, 282, -3.1, 13], [2, 448, -3, 12], [1, 1077, -3, 11]]) {
   const R = MODULE * N / 2, D = R - MODULE * z / 2, dy = YP - y0;
   BOUGH[k] = { y0, x: XP + Math.sqrt(D * D - dy * dy), turn: LIFT * z / Z0 / R * 180 / Math.PI };
 }
@@ -56,7 +56,7 @@ export const LAYERS = [
   ['bridge', ['tree_bridge', 'center_tube'], 1],
   ['slide', ['slide', 'carriage_screw', 'arbor_right', 'arbor_left', 'pinion_0_right', 'pinion_0_left'], 7],
   ['roller', ['cam_roller', 'cam_roller_pin'], 7],
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => [`b${k}`, [`guide_${k}`, `pinion_${k + 1}_right`, `pinion_${k + 1}_left`, ...(k ? [`bough_${k}_right`, `bough_${k}_left`] : ['shoot'])], 10 + 2.7 * k]),
+  ...[0, 1, 2, 3, 4, 5].map(k => [`b${k}`, [`guide_${k}`, `pinion_${k + 1}_right`, `pinion_${k + 1}_left`, ...(k ? [`bough_${k}_right`, `bough_${k}_left`] : ['shoot'])], 10 + 3.8 * k]),
   ['trunk', ['trunk'], 32],
   ['roots', ['spacer_ring', 'earth_plate', 'roots', 'module_screw'], 36],
   ['ring', ['base_ring', 'motto'], 41],

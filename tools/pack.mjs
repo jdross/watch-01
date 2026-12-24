@@ -16,7 +16,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 // Never seen from the front while the watch is whole, at any hour or angle (checked by drawing each part in its own colour).
-const INSIDE = /^(movement_|holder_screw|casing_clamp|back_|arbor_|bezel_gasket|cam_roller|carriage_screw|locating_pin|module_foot|pinion_[0-6]_)/;
+const INSIDE = /^(movement_|holder_screw|casing_clamp|back_|arbor_|bezel_gasket|cam_roller|carriage_screw|locating_pin|module_foot|pinion_[0-4]_)/;
 const STEP = .002;                                       // millimetres between two positions a point can take
 const FINE = [.0015, .1], LIGHT = [.012, .5], SHADE = .02;   // furthest a surface may move, in millimetres, and how much its shading counts
 

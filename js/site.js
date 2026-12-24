@@ -54,7 +54,7 @@ const frameIn = (b, [w, h], s) => {
 };
 const WORN = [46, 63];                            // the watch on its strap, in millimetres
 const hide = (...ids) => { const f = ones(); ids.forEach(i => f[idx[i]] = 0); return f; };
-const BOUGHS = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'];
+const BOUGHS = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5'];
 const local = () => { const d = new Date(); return dayHour(d.getHours() + d.getMinutes() / 60 + Math.floor(d.getSeconds() / 10) / 360); };   // the hands creep on every ten seconds
 
 // The sky over the page through 24 hours.
