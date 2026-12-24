@@ -1,4 +1,4 @@
-import { Viewer } from './viewer.js';
+import { Viewer, VERSION } from './viewer.js';
 import { LAYERS, LAYER_INDEX, grow, clock, dayHour } from './motion.js';
 import { GROUND, MAKING, PHOTOS, BUNDLES, LICENCE } from './content.js';
 
@@ -152,7 +152,7 @@ $('#time').oninput = e => { E.run = false; $('#run').setAttribute('aria-pressed'
 $('#apart').oninput = e => { goal.apart = +e.target.value; press(''); };
 $('#run').onclick = e => { E.run = !E.run; e.currentTarget.setAttribute('aria-pressed', E.run); };
 
-const canvas = $('#watch'), stage = $('#stage'), viewer = new Viewer(canvas);
+const stage = $('#stage'); let canvas = $('#watch'), viewer = new Viewer(canvas);
 let held = null; const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 stage.onpointerdown = e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { held = null; stage.gap = spread(); stage.from = goal.zoom; return; } held = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, moved: 0 }; if (e.pointerType === 'mouse') stage.setPointerCapture(e.pointerId); };
@@ -257,16 +257,42 @@ function tell(s) {
 phases[0].classList.add('on'); Object.values(cards).forEach(L => L[0].classList.add('on')); curveTo(6);
 addEventListener('resize', () => viewer.rt && viewer.resize());
 requestAnimationFrame(frame);
-const loaded = $('#load i'), idle = window.requestIdleCallback || (f => setTimeout(f, 300));
-viewer.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; }).then(async () => {
-  viewer.lit = true; $('#load').classList.add('done');
-  await Promise.all([viewer.more('assets/model/'), fetch('assets/parts.json').then(r => r.json()).then(d => { parts = d; })]);
-}).catch(e => {
-  console.error(e); if (viewer.lit) return;
-  document.body.classList.add('no3d'); $('#load').classList.add('done'); say(); invite();
-});
-// a phone may take the graphics memory back while the page is in the background
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); viewer.lit = ready = false; document.body.classList.remove('live'); });
-canvas.addEventListener('webglcontextrestored', () => { viewer.key = ''; viewer.lit = true; });
+
+/* ---------- loading: the pictures stand in for as long as it takes, and the model takes over whenever it is ready ---------- */
+const loaded = $('#load i'), idle = window.requestIdleCallback || (f => setTimeout(f, 300)), later = s => new Promise(f => setTimeout(f, s * 1000));
+const WAITS = [.5, 2, 5, 10, 20, 40];             // seconds before each new try, after a lost connection or a graphics chip that says no
+let attempt = 0;
+async function begin(tries = 0) {
+  const me = ++attempt, v = viewer; if (tries) v.reload = true;
+  try {
+    await v.load('assets/model/', f => { loaded.style.width = `${f * 100}%`; });
+    if (me !== attempt) return;
+    v.lit = true; $('#load').classList.add('done'); document.body.classList.remove('no3d');
+  } catch (e) {
+    if (me !== attempt) return;
+    console.error(e); document.body.classList.add('no3d'); $('#load').classList.add('done'); say(); invite();
+    if (tries < WAITS.length) { await later(WAITS[tries]); if (me === attempt) { renew(); begin(tries + 1); } }
+    return;
+  }
+  for (let i = 0; me === attempt; i = Math.min(i + 1, WAITS.length - 1)) try {
+    if (!parts.length) parts = await fetch(`assets/parts.json${VERSION}`).then(r => r.json());
+    await v.more('assets/model/'); return;
+  } catch (e) { console.error(e); v.reload = true; await later(WAITS[i]); }
+}
+// A new canvas, because one that has lost its graphics, or never got them, cannot be used again.
+function renew() {
+  viewer.lit = ready = false; document.body.classList.remove('live');
+  try { viewer.r?.dispose(); viewer.r?.forceContextLoss(); } catch { /* already gone */ }
+  const next = canvas.cloneNode(); next.removeAttribute('width'); next.removeAttribute('height'); canvas.replaceWith(next); canvas = next; viewer = new Viewer(canvas); guard();
+}
+// A phone may take the graphics memory back, above all while the page is in the background. If it does not return it, start over.
+function guard() {
+  const mine = canvas, v = viewer; let lost = false;
+  const over = async () => { await later(1.5); if (lost && mine === canvas && !document.hidden) { renew(); begin(1); } };
+  mine.addEventListener('webglcontextlost', e => { if (mine !== canvas) return; e.preventDefault(); lost = true; v.lit = ready = false; document.body.classList.remove('live'); over(); });
+  mine.addEventListener('webglcontextrestored', () => { if (mine !== canvas) return; if (!v.whole) return; lost = false; v.key = ''; v.lit = true; });
+  document.addEventListener('visibilitychange', () => { if (lost && mine === canvas) over(); });
+}
+guard(); begin();
 if (document.readyState === 'complete') idle(() => { new Image().src = 'assets/stills/day-0.webp'; }); else addEventListener('load', () => idle(() => { if (!ready) new Image().src = 'assets/stills/day-0.webp'; }));
-window.watch = { viewer, SCENES, E, goal };
+window.watch = { get viewer() { return viewer; }, SCENES, E, goal };

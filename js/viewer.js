@@ -7,6 +7,8 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { strap, GRAIN } from './strap.js';
 import { pose, LAYERS, LAYER_OF, ROTOR } from './motion.js';
 
+// tools/build.mjs puts a mark of the model files here and in index.html, so that the script never meets files from another version
+export const VERSION = typeof MODEL === 'string' ? `?v=${MODEL}` : '';
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
 const SIZE = 1228474; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
@@ -125,8 +127,8 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 const orb = (az, el) => [Math.cos(el * RAD) * Math.sin(az * RAD), -Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD)];
 
 // The model files are packed with gzip, so they are just as small on a host that does not compress them.
-async function bytes(url, tick) {
-  const r = await fetch(url);
+async function bytes(url, tick, cache = 'default') {
+  const r = await fetch(url + VERSION, { cache });
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const reader = r.body.getReader(), chunks = []; let n = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; tick(value.length); }
@@ -182,6 +184,9 @@ export class Viewer {
     this.whole = false;                     // true once every part is here
   }
 
+  /** After a failed try the files are fetched afresh, in case a stored copy is at fault. */
+  get cache() { return this.reload ? 'reload' : 'default'; }
+
   start() {
     const canvas = this.canvas;
     this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -197,7 +202,7 @@ export class Viewer {
   async load(base, progress = () => {}) {
     this.start();                           // throws where there is no WebGL 2, before anything is downloaded
     let got = 0; const tick = n => progress(Math.min(1, (got += n) / SIZE));
-    const [studio, watch] = await Promise.all([bytes(`${base}studio.bin`, tick), bytes(`${base}front.bin`, tick), MeshoptDecoder.ready]);
+    const [studio, watch] = await Promise.all([bytes(`${base}studio.bin`, tick, this.cache), bytes(`${base}front.bin`, tick, this.cache), MeshoptDecoder.ready]);
     const env = new T.DataArrayTexture(sky(new Uint8Array(studio)), 256, 128, 6);
     Object.assign(env, { format: T.RGBFormat, type: T.UnsignedInt5999Type, internalFormat: 'RGB9_E5', minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, needsUpdate: true });
 
@@ -254,7 +259,7 @@ export class Viewer {
 
   /** The movement, the back and what the tree hides. */
   async more(base) {
-    this.base = base; const [file, map] = await Promise.all([bytes(`${base}inside.bin`, () => {}), this.picture(`${base}engraving.webp`)]);
+    this.base = base; const [file, map] = await Promise.all([bytes(`${base}inside.bin`, () => {}, this.cache), this.picture(`${base}engraving.webp${VERSION}`)]);
     this.carving.value = map; this.r.initTexture(map); await pause(); this.grain.value = spots(); await pause(); await this.unpack(file, true);
     this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam); this.whole = this.fresh = true;
   }
@@ -268,7 +273,7 @@ export class Viewer {
   async refine() {
     this.asked = true;
     try {
-      const { list, data } = open(await bytes(`${this.base}fine.bin`, () => {}));
+      const { list, data } = open(await bytes(`${this.base}fine.bin`, () => {}, this.cache));
       for (const [i, m] of list.entries()) {
         const o = this.meshes[i], { P, N, I } = decode(m, data), a = o.light.attributes, join = (x, y) => { const z = new x.constructor(x.length + y.length); z.set(x); z.set(y, x.length); return z; };
         o.fine = shape(join(a.position.array, place(P, o.unit)), join(a.normal.array, N), I);
@@ -297,7 +302,7 @@ export class Viewer {
         g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; made.push(g); continue;
       }
       const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
-      this.meshes.push(this.mesh(light, this.mats[part === 'back_crystal' ? 'clear' : material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
+      this.meshes.push(this.mesh(light, this.mats[part === 'back_crystal' ? 'clear' : material] || this.mats.steel, { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
     }
     if (inside) await this.upload(made);
   }
