@@ -45,7 +45,7 @@ function curveTo(h) { const x = (h - 6) / 24 * 1000; $('#curve .done').setAttrib
 /* ---------- scenes: each returns what the camera sees at progress p (0 to 1) ---------- */
 const N = LAYERS.length, idx = LAYER_INDEX, zeros = () => Array(N).fill(0), ones = () => Array(N).fill(1);
 const NIGHT = [8, 7, 6];
-const view = o => ({ h: 18, sec: 0, rotor: 20, rush: 0, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, strap: 0, wide: 0, bg: NIGHT, ...o });
+const view = o => ({ h: 18, sec: 0, rotor: 0, rush: 0, off: zeros(), fade: ones(), yaw: 0, pitch: 0, roll: 0, dist: 140, x: 0, y: 0, z: 0, env: 6, amb: [0, 0, 0], gain: 1, strap: 0, wide: 0, bg: NIGHT, ...o });
 // Each scene leaves an empty box between its words. Aim the camera so that mm = [width, height] of the watch just fits
 // that box: the angle changes, never the distance, so the perspective is the same on every screen.
 const frameIn = (b, [w, h], s) => {
@@ -115,12 +115,21 @@ const SCENES = {
     const whole = ease(p * 1.6 - .6);
     return frameIn(c.box, [mix(42, 45, whole), mix(38, 50, whole)], view({ off, fade, yaw: mix(30, -22, q), pitch: mix(-46, -14, q), roll: 0, dist: mix(112, 140, whole), y: mix(-.8, 0, whole), z: 1, env: -20 + 50 * p }));
   },
+  // the watch turns over, then the camera goes to the weave and to the name. The rotor swings as it would in the hand.
+  back(p, c) {
+    const turn = ease((p - .02) / .26), swing = 58 * Math.sin((p - .06) * 21) * Math.exp(-3.4 * Math.max(0, p - .1)) * ease(p * 9);
+    const S = { yaw: mix(-22, 172, turn), pitch: mix(-14, 5, turn), env: mix(30, 14, turn), rotor: swing };
+    const a = frameIn(c.box, [45, 50], view({ ...S, dist: 140, z: mix(1, -1, turn) }));
+    const b = frameIn(c.box, [19, 17], view({ ...S, yaw: 160, pitch: 14, dist: 92, x: 7.6, y: 2.6, z: -2.5, env: 34 }));
+    const d = frameIn(c.box, [16, 14], view({ ...S, yaw: 194, pitch: 9, dist: 84, x: -6, y: 1.8, z: -2.5, env: 4 }));
+    return p < .5 ? blend(a, b, ease((p - .33) / .14)) : blend(b, d, ease((p - .62) / .14));
+  },
   end(p, c) { return frameIn(c.box, WORN, view({ strap: 1, y: -5.2, h: local(), yaw: -14, pitch: -12, dist: 140, env: 4 })); },
   explore(p, c) {
     const a = ease(E.apart / 100), off = LAYERS.map(l => l[2] * .74 * a), b = c.box, size = E.zoom * (1 + (c.tall ? .55 : .24) * a);
     // the words above give way when the watch comes apart, and a part's sheet covers the controls on a phone
     const top = mix(b.top, c.top + 12, E.clear), base = c.tall ? mix(b.bottom, c.top + c.high - E.sheet - 8, E.lift) : b.bottom;
-    return frameIn({ left: b.left, width: b.width, top, height: base - top }, [45 * size, 51 * size], view({ h: E.h, off, yaw: E.yaw, pitch: E.pitch, gain: 1 + .3 * a, roll: c.tall ? E.apart * .9 * E.lay : 0, dist: 150, x: E.x, y: E.y, z: E.z + 4 * a, env: 6 + (E.yaw % 360) * .16, rotor: E.yaw * .4 + 20 }));
+    return frameIn({ left: b.left, width: b.width, top, height: base - top }, [45 * size, 51 * size], view({ h: E.h, off, yaw: E.yaw, pitch: E.pitch, gain: 1 + .3 * a, roll: c.tall ? E.apart * .9 * E.lay : 0, dist: 150, x: E.x, y: E.y, z: E.z + 4 * a, env: 6 + (E.yaw % 360) * .16, rotor: E.sway }));
   },
 };
 function blend(a, b, t) {
@@ -131,7 +140,7 @@ function blend(a, b, t) {
 function along(S, p) { const x = clamp(p) * S.length - .5, i = clamp(Math.floor(x), 0, S.length - 2); return blend(S[i], S[i + 1], ease((x - i - .3) / .4)); }
 
 /* ---------- take it apart: the visitor holds the watch ---------- */
-const E = { h: 18, apart: 0, yaw: -24, pitch: -14, zoom: 1, x: 0, y: 0, z: 0, lay: 1, clear: 0, lift: 0, sheet: 0, run: false };
+const E = { h: 18, apart: 0, yaw: -24, pitch: -14, zoom: 1, x: 0, y: 0, z: 0, lay: 1, clear: 0, lift: 0, sheet: 0, run: false, sway: 0, push: 0 };
 const goal = { ...E }, VIEWS = {
   front: { yaw: 0, pitch: 0, zoom: 1, apart: 0, x: 0, z: 0 }, back: { yaw: 180, pitch: 0, zoom: 1, apart: 0, x: 0, z: 0 }, side: { yaw: 14, pitch: -80, zoom: 1, apart: 0, x: 0, z: 0 },
   crown: { yaw: 66, pitch: -16, zoom: .44, apart: 0, x: 18.5, z: -1 }, apart: { yaw: 62, pitch: -16, zoom: 1, apart: 100, x: 0, z: 0 },
@@ -167,7 +176,7 @@ $('#unpick').onclick = () => choose(null);
 // is on the canvas, and stay where the browser cannot draw in 3D. Only the ones a visitor reaches are fetched.
 const STILLS = {
   hero: () => document.body.classList.contains('no3d') ? 0 : -1,
-  day: p => Math.round(clamp((p - .03) / .94) * 8), mechanism: p => Math.min(4, Math.floor(p * 5)), making: p => Math.min(4, Math.floor(p * 5)),
+  day: p => Math.round(clamp((p - .03) / .94) * 8), mechanism: p => Math.min(4, Math.floor(p * 5)), making: p => Math.min(4, Math.floor(p * 5)), back: p => Math.min(2, Math.floor(p * 3)),
   explore: () => 0, end: () => 0,
 };
 function picture(s) {
@@ -182,7 +191,7 @@ function live() {                                 // the canvas has the watch: l
 
 /* ---------- one loop ---------- */
 const scenes = $$('.scene').map(e => ({ e, fn: SCENES[e.dataset.scene], name: e.dataset.scene, pin: $('.pin', e), box: $('.box', e), alone: [e.previousElementSibling, e.nextElementSibling].map(x => !x?.classList.contains('scene')) }));
-const phases = $$('#phases p'), cards = { mechanism: $$('#mechcards li'), making: $$('#makecards li') };
+const phases = $$('#phases p'), cards = { mechanism: $$('#mechcards li'), making: $$('#makecards li'), back: $$('#backcards li') };
 let shown = null, last = 0, painted = '', drawn = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -227,6 +236,9 @@ function relax(dt) {
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 7);
   goal.clear = goal.apart > 25 || goal.zoom < .8 || phone.matches && goal.lift ? 1 : 0;
   for (const n of ['h', 'yaw', 'pitch', 'zoom', 'apart', 'x', 'y', 'z', 'clear', 'lift', 'sheet']) E[n] = Math.abs(goal[n] - E[n]) < .002 ? goal[n] : mix(E[n], goal[n], n === 'h' && E.run ? 1 : k);
+  // the rotor hangs, and swings when the watch is turned
+  const turned = E.yaw - (relax.yaw ?? E.yaw); relax.yaw = E.yaw;
+  if (still.matches) E.sway = 0; else { E.push = clamp(E.push + clamp(turned, -12, 12) * 5, -330, 330) - (E.sway * 30 + E.push * 1.7) * dt; E.sway += E.push * dt; if (Math.abs(E.sway) + Math.abs(E.push) < .12) E.sway = E.push = 0; }
   $('#explore .intro').classList.toggle('away', !!goal.clear);
   $('#timeout').textContent = clock(goal.h);
 }

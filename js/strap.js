@@ -5,7 +5,7 @@ const bez = (a, b, c, d, t) => { const u = 1 - t, f = i => u * u * u * a[i] + 3 
 const smooth = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
 // half of the loop, in the plane through 12 and 6 o'clock: [distance from the middle, height]
 export function path(n = 400) {
-  const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(t < .5 ? bez([20.55, -2.0], [26.2, -3.6], [30.6, -10.5], [30.6, -22], t * 2) : bez([30.6, -22], [30.6, -40], [17, -50], [0, -50], t * 2 - 1)); }
+  const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(t < .5 ? bez([20.55, -1.5], [26.2, -3.0], [30.6, -10.2], [30.6, -22], t * 2) : bez([30.6, -22], [30.6, -40], [17, -50], [0, -50], t * 2 - 1)); }
   let s = 0; return p.map((q, i) => { if (i) s += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); const a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { y: q[0], z: q[1], ty: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, s }; });
 }
 const half = s => 9.82 - 1.7 * smooth(s / 62), thick = s => 3.5 - 1.3 * smooth(s / 26);

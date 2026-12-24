@@ -1,4 +1,4 @@
-"""Copies an assembly STEP file without the bought-in movement and clamps, which are not ours to publish.
+"""Copies an assembly STEP file without the bought-in movement, which is not ours to publish.
 usage: python3 tools/strip-movement.py full.step out.step"""
 import re, sys
 src, out = sys.argv[1:3]
@@ -11,7 +11,7 @@ back = {}
 for k, r in refs.items():
     for x in r: back.setdefault(x, []).append(k)
 
-bad = {k for k, v in ent.items() if v.startswith('PRODUCT(') and 'Sellita' in v}
+bad = {k for k, v in ent.items() if v.startswith('PRODUCT(') and 'Vaucher' in v}
 names = [ent[k].split("'")[1] for k in bad]
 # climb from the product to its definitions, shapes and placements, but never into the assembly itself
 dead, todo = set(bad), list(bad)

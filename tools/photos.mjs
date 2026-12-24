@@ -14,6 +14,9 @@ const SHOTS = {
   crown: { width: 2160, mm: 34, dist: 100, yaw: 63, pitch: -30, roll: 80, x: 15, y: -1, z: -2.4, h: 18.2, env: 20 },
   drive: { width: 2160, mm: 33.5, dist: 92, yaw: 9, pitch: -31, roll: -14, x: 0, y: 3.4, z: 1.6, h: 18.2, env: 0, strap: 0, hide: ['ring', 'hands', 'glass', 'bezel', 'roots', 'trunk'] },
   share: { width: 640, high: 630, mm: 65, dist: 140, yaw: -14, pitch: -12, y: -4.6, h: 18.17, env: 4 },
+  back: { ...FRONT, yaw: 186, pitch: 3, strap: 0, h: 18.17, env: 14 },
+  name: { width: 2160, mm: 21.5, dist: 90, yaw: 201, pitch: 17, roll: 7, x: -5.6, y: 2.4, z: -2.5, strap: 0, h: 18.2, env: 4 },
+  weave: { width: 2160, mm: 24, dist: 92, yaw: 163, pitch: 12, roll: -11, x: 6.6, y: 2.6, z: -2.5, strap: 0, h: 18.2, env: 40, rotor: -24 },
   angle: { width: 1080, mm: 57, dist: 140, yaw: 24, pitch: -31, roll: 19, y: -8, z: -7, h: 17.5, env: 10 },
 };
 const only = process.argv.slice(2), list = Object.entries(SHOTS).filter(([n]) => !only.length || only.includes(n));
@@ -37,7 +40,7 @@ await Promise.all([0, 1, 2].map(async () => {
       await card.goto('http://127.0.0.1:8111/LICENSE.md');
       await card.setContent(`<style>@font-face{font-family:F;src:url(http://127.0.0.1:8111/assets/fonts/frank-ruhl-libre-latin-wght-normal.woff2);font-weight:300 900}body{margin:0;background:#080706;font-family:F;color:#f6f2ea}img{position:absolute;right:0;top:0;width:640px}div{position:absolute;left:72px;top:252px}h1{font-size:64px;font-weight:400;letter-spacing:.16em;white-space:nowrap;margin:0;line-height:1;color:transparent;background:linear-gradient(100deg,#f6cdb0,#dd9468 48%,#f0bd99 78%,#cf8a60);background-clip:text}i{font-style:normal;margin:0 -.06em 0 -.12em}p{font-size:30px;color:#cfc8bd;margin:24px 0 0}</style><img src="${url}"><div><h1>L<i>\u2019</i>DOR V<i>\u2019</i>DOR</h1><p>From generation to generation</p></div>`);
       await card.evaluate(() => document.fonts.ready); await card.waitForTimeout(500);
-      await sharp(await card.screenshot()).jpeg({ quality: 88 }).toFile(`${out}share.jpg`); console.log(name); await card.close(); continue;
+      await sharp(await card.screenshot({ timeout: 120000 })).jpeg({ quality: 88 }).toFile(`${out}share.jpg`); console.log(name); await card.close(); continue;
     }
     // a warm glow behind the watch
     const back = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><radialGradient id="g" cx=".5" cy=".48" r=".62"><stop offset="0" stop-color="#241711"/><stop offset=".55" stop-color="#110c09"/><stop offset="1" stop-color="#060505"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`);

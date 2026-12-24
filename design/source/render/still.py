@@ -1,4 +1,4 @@
-"""stills of the Sellita version: front three-quarter, front flat, back, back three-quarter, exploded"""
+"""stills: front three-quarter, front flat, back, back three-quarter, exploded"""
 import shots
 from shots import *
 from prep import *
@@ -6,7 +6,7 @@ import prep
 def f1(t): return S(17.5+.0,(0,-1.0,0),150,34,50,23,f=4,env=6,rot=20,mt=0,shut=0.)
 def f2(t): return S([6.17,12.17,18.17][min(2,int(t*FPS+1e-6))],(0,-.6,0),146,0,88,23.5,env=6,rot=20,shut=0.)
 def back(el,az,D,tg):
-    th=R(180-az); tl=R(el); d=(math.sin(th)*math.cos(tl),math.sin(tl),math.cos(th)*math.cos(tl)); s=S(18.17,tg,D,0,math.degrees(math.asin(d[2])),23.5,env=24,rot=-12,shut=0.); s['pos']=tuple(a+D*b for a,b in zip(tg,d)); s['up']=(0,1,0); return s
+    th=R(180-az); tl=R(el); d=(math.sin(th)*math.cos(tl),math.sin(tl),math.cos(th)*math.cos(tl)); s=S(18.17,tg,D,0,math.degrees(math.asin(d[2])),23.5,env=24,rot=0,shut=0.); s['pos']=tuple(a+D*b for a,b in zip(tg,d)); s['up']=(0,1,0); return s
 def f3(t): return back(4,8,146,(0,.4,-.6))
 def f4(t): return back(-26,34,120,(0,0,-1.5))
 def f5(t): x=shots.explode(2.6); x['shut']=0.; return x

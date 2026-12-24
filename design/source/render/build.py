@@ -5,7 +5,8 @@ import numpy as np, bpy
 from car import *
 from gears import *
 from shapely.geometry import MultiPolygon
-PARTS=pickle.load(open('parts.pkl','rb')); LETB=pickle.load(open('letters.pkl','rb'))['LETB']
+PARTS=pickle.load(open('parts.pkl','rb'))
+import shapely
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; col=sc.collection
 # ---------- materials
@@ -28,7 +29,7 @@ YG=mat('yellow',(1.,.70,.26),.17,noise=.05,nscale=3); MOTG=mat('mottogold',(1.,.
 BLK=mat('black',(.040,.043,.050),.38,noise=.06,nscale=1.5); BLK2=mat('blackring',(.022,.024,.028),.42); EAR=mat('earth',(.028,.028,.032),.5,noise=.08,nscale=3)
 CAMM=mat('cam',(.10,.105,.12),.26); CAMW=mat('camtrack',(.95,.62,.36),.18)
 STL=mat('steel',(.72,.73,.75),.16); CASEP=mat('casepolish',(.86,.47,.30),.10); CASES=mat('casesatin',(.78,.42,.265),.30,noise=.03,nscale=2); WGM=mat('white',(.86,.86,.85),.13)
-CUB=mat('cube',(.90,.60,.34),.22); NIP=mat('nip',(.50,.43,.36),.25); RUBY=mat('ruby',(.55,.01,.05),.05,metal=0,coat=1); RUB=mat('rubber',(.02,.02,.02),.6,metal=0)
+CUB=mat('cube',(.90,.60,.34),.22); ENGG=mat('enggold',(.86,.47,.30),.14); ROTG=mat('rotgold',(.84,.44,.27),.2); NIP=mat('nip',(.50,.43,.36),.25); RUBY=mat('ruby',(.55,.01,.05),.05,metal=0,coat=1); RUB=mat('rubber',(.02,.02,.02),.6,metal=0)
 MOVM=mat('movement',(.60,.60,.62),.3,noise=.05,nscale=1.2); RHOD=mat('rhod',(.6,.61,.63),.3); RHB=mat('rhodb',(.75,.76,.78),.22); TUNG=mat('tung',(.4,.4,.42),.25); DKS=mat('dksteel',(.3,.31,.33),.25); MOVB=mat('movbridge',(.52,.53,.55),.24); INK=mat('ink',(.006,.006,.007),.6,metal=0)
 GLS=thin_glass('sapphire',(1,1,1),.55); GLB=thin_glass('smoked',(.80,.82,.85),.8)
 BYNAME=dict(cam_wheel=CAMM,roots=RGOLD,trunk=RGOLD,earth_plate=EAR,base_ring=BLK2,motto=MOTG,hour_hand=WGM,minute_hand=WGM,crystal=GLS,back_crystal=GLB,cam_roller=RUBY,movement=MOVM,slide=CUB,reduction_wheel=CUB,case_back=CASES,crystal_gasket=RUB,back_gasket=RUB)
@@ -108,7 +109,7 @@ def leafmesh(name,leaves,z,m):
             for e in range(k):
                 f=(e+1)%k; F+=[(o+e,o+f,o+k+f,o+k+e),(o+k+e,o+k+f,o+2*k+f,o+2*k+e)]
     return raw(name,V,F,m,24)
-SKIP={'case','crystal','bezel'}
+SKIP={'case','crystal','bezel','back_crystal','back_gasket','movement_holder','casing_clamp','casing_clamp_screw','holder_screw','back_screw'}
 for p in PARTS:
     n=p['name']
     if n in SKIP: continue
@@ -120,20 +121,15 @@ for p in PARTS:
         _g,_a,_b=p['layers'][0]; reg(ext(n,_g,_a,_b,EAR,.01),n,'fixed'); reg(ext(n,ROOTS,3.17,3.22,M_,.02),n,'fixed'); reg(relief('roots_relief',ROOTL,ROOTS,3.22,lambda i,N:(.002*(i%7)+(.02 if i>=N-6 else 0),.095),M_,.05),n,'fixed'); continue
     if n=='movement':
         import mm
-        MM=dict(plate=RHOD,bridges_low=RHB,bridges=RHB,wheels=CUB,steel=DKS,rotor_weight=DKS,rotor_web=RHB,bearing=DKS,jewels=RUBY)
+        MM=dict(plate=RHOD,bridges=RHB,wheels=CUB,balance=CUB,steel=STL,chatons=ENGG,jewels=RUBY,rotor=ROTG,hub=STL)
         for q in mm.MV:
-            k=q['name'][9:]; grp='rotor' if k in('rotor_weight','rotor_web','bearing') else 'base'
+            k=q['name'][9:]; grp={'rotor':'rotor','hub':'rotor','balance':'balance'}.get(k,'base')
             for i,(g,z0,z1) in enumerate(q['layers']):
-                g_=grp; m2=MM[k]; bv=.03
-                if k in('bridges','bridges_low'): bv=.05
-                if k=='wheels' and i==3: g_='balance'; z0-=.02
-                if k=='steel':
-                    if g is mm.HSPR: g_='balance'; m2=STL; bv=.005
-                    if g is mm.S or i>=6: m2=STL
-                if k=='bearing' and i in(0,3): m2=STL
-                if k=='jewels': bv=.04
-                if (z1-z0)<.12: bv=min(bv,.02)
-                reg(ext('mv_'+k,g,z0,z1,m2,bv,.002),'movement_'+k,g_)
+                m2=MM[k]; bv={'steel':.05,'chatons':.03,'jewels':.03,'wheels':.015,'hub':.04}.get(k,.0)
+                if k=='balance' and i==1: m2=STL; bv=.005
+                if k=='rotor' and i==1: m2=DKS
+                if k=='hub' and i==1: m2=RUBY
+                reg(ext('mv_'+k,g,z0,z1,m2,bv,.002),'movement_'+k,grp)
         continue
     if n=='case_back':
         import casegeo as CG, bmesh
@@ -142,11 +138,11 @@ for p in PARTS:
             md=o.modifiers.new('b','BOOLEAN'); md.object=c; md.operation=op; md.solver='EXACT'; dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me; return o
         B=[tuple(q) for q in CG.back(46)]; o=solid('case_back',B+CG.INNER,CASEP)
         def drop(q): bpy.data.objects.remove(q)
-        k=ext('lt',LETB,-5.2,-3.9,CASES,0,.002); inn=solid('inn',[tuple(q) for q in CG.shift(CG.back(46),.12)]+[(17.6,-2.9),(12.5,-2.9),(12.5,-4.43)],CASES); cut(k,inn); cut(o,k); drop(inn)
+        # the case back is plain: the words are in the rotor
         for a in range(CG.A0,CG.A0+360,60):
-            c=lathe('cone',[(0.0005,CG.ZS),(.66,CG.ZS),(.90,-4.3),(.90,-4.9),(.0005,-4.9)],CASES,48,25); c.location=(CG.RS*math.cos(math.radians(a)),CG.RS*math.sin(math.radians(a)),0); bpy.context.view_layer.update(); cut(o,c); drop(c)
+            c=lathe('cone',[(0.0005,CG.ZS),(.49,CG.ZS),(.49,-3.9),(.0005,-3.9)],CASES,48,25); c.location=(CG.RS*math.cos(math.radians(a)),CG.RS*math.sin(math.radians(a)),0); bpy.context.view_layer.update(); cut(o,c); drop(c)
         o.data.materials.clear(); o.data.materials.append(CASEP); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); o.data.set_sharp_from_angle(angle=math.radians(25)); reg(o,n,'fixed')
-        k2=ext('engraving',LETB.buffer(.02),-5.2,-3.9,INK,0,.002); sh=solid('sh',[tuple(q) for q in CG.shift(CG.back(46),.112)]+[tuple(q) for q in CG.shift(CG.back(46),.16)[::-1]],INK); cut(k2,sh,'INTERSECT'); drop(sh); drop(k); k2.data.materials.clear(); k2.data.materials.append(INK); reg(k2,n,'fixed')
+        pass
         continue
     small=n.startswith(('pinion','arbor')) ; big=n in('module_plate','tree_bridge','movement_holder','spacer_ring')
     for i,(g,a,b) in enumerate(p['layers']):
@@ -193,7 +189,7 @@ import bmesh
 for sx in(1,-1):
     for sy in(1,-1):
         c=LV*[sx,sy,1]; o=raw('lug',c,LF,CASEP,40); b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(o.data); b.free(); reg(o,'case','fixed')
-CY=-1.50
+CY=-1.20
 def yz(name,g,x0,x1,m,bev):
     o=ext(name,g,x0,x1,m,bev); me=o.data; c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); me.vertices.foreach_set('co',np.c_[c[:,2],c[:,0],c[:,1]+CY].ravel()); me.update(); reg(o,'crown','fixed')
 kn=Point(0,0).buffer(2.2,quad_segs=40).difference(unary_union([Point(2.25*math.cos(a),2.25*math.sin(a)).buffer(.17) for a in np.linspace(0,2*math.pi,30,endpoint=False)]))
@@ -203,8 +199,12 @@ def crx(name,rows,m,closed=False,ang=40):   # rows of (x,y,z) rings about the cr
     me=bpy.data.meshes.new(name); me.from_pydata(V,[],F); import bmesh; b=bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); reg(fin(name,me,m,ang),'crown','fixed')
 circ=lambda x,r,n=160:[(x,r*math.cos(2*math.pi*k/n),CY+r*math.sin(2*math.pi*k/n)) for k in range(n)]
 CB=CR.BODY; crx('cr_body',[circ(x,max(r,1e-4)) for x,r in CB[:CR.CAP+1]],CASEP,ang=20); crx('cr_face',[circ(x,max(r,1e-4)) for x,r in CB[CR.CAP:]],CASES,ang=20)
-crx('cr_rope',[circ(CR.X0,2.2,CR.N*14)]+[[(CR.X0+(CR.X1-CR.X0)*t,y,z) for y,z in CR.ring(t,14)] for t in np.linspace(0,1,22)]+[circ(CR.X1,2.2,CR.N*14)],CASEP,ang=50)
-reg(lathe('tubex',[(.8,0),(1.72,0),(1.8,.03),(1.83,.1),(1.86,.25),(1.95,.42),(2.1,.6),(2.3,.8),(2.5,1.1),(2.5,1.6),(.8,1.6),(.8,0)],CASEP,96,30,False),'case','fixed'); _t=bpy.data.objects[-1] if 0 else [q for q in bpy.data.objects if q.name.startswith('tubex')][0]; _c=np.empty(len(_t.data.vertices)*3); _t.data.vertices.foreach_get('co',_c); _c=_c.reshape(-1,3); _t.data.vertices.foreach_set('co',np.c_[19.64-_c[:,2],_c[:,1],_c[:,0]+CY].ravel()); _t.data.update(); yz('stem',Point(0,0).buffer(.8,quad_segs=20),17,19.9,STL,.02)
+crx('cr_rope',[circ(CR.X0,2.2*.84,CR.N*14)]+[[(CR.X0+(CR.X1-CR.X0)*t,y,z) for y,z in CR.ring(t,14)] for t in np.linspace(0,1,22)]+[circ(CR.X1,2.2*.84,CR.N*14)],CASEP,ang=50)
+reg(lathe('tubex',[(.8,0),(1.72,0),(1.8,.03),(1.83,.1),(1.86,.25),(1.95,.42),(2.1,.6),(2.3,.8),(2.5,1.1),(2.5,1.6),(.8,1.6),(.8,0)],CASEP,96,30,False),'case','fixed'); _t=bpy.data.objects[-1] if 0 else [q for q in bpy.data.objects if q.name.startswith('tubex')][0]; _c=np.empty(len(_t.data.vertices)*3); _t.data.vertices.foreach_get('co',_c); _c=_c.reshape(-1,3); _d=np.clip(_c[:,2]/1.1,0,1); _d=_d*_d*(3-2*_d); _k=np.where(_c[:,0]<0,1-.52*_d,1-.12*_d); _q=_c[:,2]+np.where(_c[:,2]>1.59,1.6,0); _t.data.vertices.foreach_set('co',np.c_[19.64-_q,_c[:,1]*.84*(1-.18*_d),_c[:,0]*.84*_k+CY].ravel()); _t.data.update(); yz('stem',Point(0,0).buffer(.8,quad_segs=20),17,19.9,STL,.02)
 reg(lathe('crystal',[(0.001,4.85),(17.7,4.85),(17.815,4.827),(17.912,4.762),(17.977,4.665),(18,4.55)],GLS,200,20,False),'crystal','fixed')
+reg(lathe('back_crystal',[(0.001,-2.95),(14.82,-2.95),(14.85,-2.98),(14.85,-3.50),(14.78,-3.58),(0.001,-3.585)],GLS,200,20,False),'back_crystal','fixed')
+from shapely.affinity import rotate as _r
+for i in range(6):
+    a=math.radians(CG.A0+60*i); c=(CG.RS*math.cos(a),CG.RS*math.sin(a)); g=Point(*c).buffer(.45,quad_segs=24).difference(_r(Polygon([(c[0]-.6,c[1]-.07),(c[0]+.6,c[1]-.07),(c[0]+.6,c[1]+.07),(c[0]-.6,c[1]+.07)]),35+i*49,origin=c)); reg(ext('bs',g,-3.06,-2.76,STL,.05,.002),'back_screw','fixed'); reg(ext('bs2',Point(*c).buffer(.45),-2.94,-2.72,STL,.0),'back_screw','fixed')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RENDER,'watch.blend'),compress=False)
 print('objects',len(bpy.data.objects),'faces',sum(len(o.data.polygons) for o in bpy.data.objects))

@@ -22,13 +22,14 @@ for (const [k, N, y0, z] of [[5, 144, -3.7, 15], [4, 198, -3.3, 14], [3, 282, -3
   const R = MODULE * N / 2, D = R - MODULE * z / 2, dy = YP - y0;
   BOUGH[k] = { y0, x: XP + Math.sqrt(D * D - dy * dy), turn: LIFT * z / Z0 / R * 180 / Math.PI };
 }
-const BALANCE = [(585 - 565) / 40.4, (785 - 516) / 40.4];
+export const ROTOR = [-6.2058, 4.1930];           // the pivot of the rotor, which hangs with its words upright at 0
+const BALANCE = [-6.1721, -8.3550];
 
 /** [angle in degrees, pivot x, pivot y, shift y] for a motion group. */
 export function pose(group, h, seconds, rotor) {
   const u = LIFT * (1 - grow(h));
   switch (group) {
-    case 'rotor': return [rotor, 0, 0, 0];
+    case 'rotor': return [rotor, ...ROTOR, 0];
     case 'balance': return [135 * Math.sin(2 * Math.PI * 1.6 * seconds), ...BALANCE, 0];
     case 'carriage': return [0, 0, 0, -u];
     case 'shoot': return [0, 0, 0, -2 * u];
@@ -49,9 +50,9 @@ export function pose(group, h, seconds, rotor) {
 export const LAYERS = [
   ['back', ['case_back', 'back_crystal', 'back_screw', 'back_gasket'], -42],
   ['case', ['case', 'crown'], -34],
-  ['movement', ['movement_plate', 'movement_bridges', 'movement_bridges_low', 'movement_wheels', 'movement_steel', 'movement_rotor_weight', 'movement_rotor_web', 'movement_bearing', 'movement_jewels', 'movement_holder', 'holder_screw', 'casing_clamp', 'casing_clamp_screw'], -20],
+  ['movement', ['plate', 'bridges', 'engraving', 'wheels', 'balance', 'steel', 'chatons', 'jewels', 'rotor', 'rotor_engraving', 'hub'].map(k => `movement_${k}`).concat('movement_holder', 'holder_screw'), -20],
   ['drive', ['hour_bell', 'minute_arbor'], -13],
-  ['plate', ['module_plate', 'module_foot', 'locating_pin', 'reduction_wheel', 'reduction_stud'], -8.5],
+  ['plate', ['module_plate', 'locating_pin', 'reduction_wheel', 'reduction_stud'], -8.5],
   ['cam', ['cam_wheel'], -5],
   ['bridge', ['tree_bridge', 'center_tube'], 1],
   ['slide', ['slide', 'carriage_screw', 'arbor_right', 'arbor_left', 'pinion_0_right', 'pinion_0_left'], 7],

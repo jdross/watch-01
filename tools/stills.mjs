@@ -13,6 +13,7 @@ const SHOTS = {
   day: Array.from({ length: 9 }, (_, i) => [44, 50, .03 + .94 * i / 8]),
   mechanism: [[46, 46], [22, 20], [13, 13], [37, 34], [45, 50]].map((b, i) => [...b, (i + .5) / 5]),
   making: [0, 1, 2, 3, 4].map(i => { const p = (i + .85) / 5, x = Math.min(1, Math.max(0, p * 1.6 - .6)), w = x * x * (3 - 2 * x); return [42 + 3 * w, 38 + 12 * w, p]; }),
+  back: [[45, 50, .3], [19, 17, .55], [16, 14, .9]],
   explore: [[45, 51, 0]], end: [[46, 63, 0]],
 };
 const soften = async (pic, W, H) => {
@@ -38,7 +39,7 @@ await Promise.all([0, 1, 2].map(async () => {
     }, [name, p, W, H]);
     let pic = sharp(Buffer.from(url.split(',')[1], 'base64'));
     if (name === 'first') { const b = await pic.png().toBuffer(); for (const w of [640, 1104]) await sharp(b).resize(w).webp({ quality: 74, alphaQuality: 80, effort: 6, smartSubsample: true }).toFile(`${out}../photos/first-${w}.webp`); console.log(name); continue; }
-    if (name === 'mechanism' && i > 0 && i < 4) pic = await soften(pic, W, H);      // close-ups: let the edges fade out
+    if (name === 'mechanism' && i > 0 && i < 4 || name === 'back' && i) pic = await soften(pic, W, H);      // close-ups: let the edges fade out
     const r = await pic.webp({ quality: 74, alphaQuality: 80, effort: 6, smartSubsample: true }).toFile(`${out}${name}-${i}.webp`);
     console.log(name, i, W, H, (r.size / 1024).toFixed(), 'KB');
   }

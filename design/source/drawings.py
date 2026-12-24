@@ -10,7 +10,7 @@ P=pickle.load(open('parts.pkl','rb')); mm=1/25.4
 COL=['#f2efe9','#dcd6cb','#c3bbad','#a9a091','#8f8675','#776f60']
 def one(p):
     """first copy only, for parts that the assembly holds several times"""
-    if p['name'] not in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw','module_foot','casing_clamp','casing_clamp_screw'): return p['layers']
+    if p['name'] not in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw'): return p['layers']
     c=max(p['layers'][0][0].geoms,key=lambda q:q.centroid.y).centroid; return [(max((q for q in g.geoms),key=lambda q:-q.distance(c)),a,b) for g,a,b in p['layers']]
 def patch(ax,g,fc,lw=.35,ec='k',ls='-',z=1):
     for q in getattr(g,'geoms',[g]):
@@ -43,8 +43,6 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
         hid=L[0][0].boundary.difference(L[1][0].boundary.buffer(.004))      # where the thicker stem ends, on the back
         for q in getattr(hid,'geoms',[hid]):
             if q.length>.03: ax.plot(*q.xy,lw=.7,ls=(0,(3,1.5)),color='#1f4e79',zorder=9)
-    if name=='case_back':     # engraved on the far face, so hidden lines
-        for q in pickle.load(open('letters.pkl','rb'))['LETB'].geoms: ax.plot(*q.exterior.xy,lw=.4,ls='--',color='#1f1f1f',zorder=9)
     dim(ax,x0,x1,y1+4/s,f'{W:.3f}'); dim(ax,y0,y1,x0-4/s,f'{H:.3f}',True)
     if x0<0<x1: ax.plot([0,0],[y0-2/s,y1+2/s],lw=.3,color='#a33',ls='-.',zorder=9)
     if y0<0<y1: ax.plot([x0-2/s,x1+2/s],[0,0],lw=.3,color='#a33',ls='-.',zorder=9)
@@ -80,7 +78,7 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     for i,l in enumerate(textwrap.wrap('Process: '+p['proc'],62)[:2]): t(105,16.5-3.6*i,l)
     dx=f'dxf/{no}_{name}.dxf' if name not in ('case','bezel','case_back') else 'STEP file rules; case figure in section 9'
     t(105,8.6,f'Profile: {dx}    Solid: step/{no}_{name}.step')
-    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Sellita version, revision H, for prototype. 2026-12-24'); t(200,8.6,f'Sheet {sheetno} of {total}')
+    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Vaucher version, revision I, provisional. 2026-12-24'); t(200,8.6,f'Sheet {sheetno} of {total}')
     if p['note']:
         t(12,52,'Note: '+p['note'])
     pdf.savefig(fig); plt.close(fig)
@@ -88,7 +86,7 @@ def listing():
     o=[]
     for p in P:
         n=p['name']
-        if n in('movement','casing_clamp','casing_clamp_screw') or (n.endswith('_left') and n[:5]!='bough'): continue
+        if n in('movement',) or (n.endswith('_left') and n[:5]!='bough'): continue
         q=2 if n.endswith('_right') and n[:5]!='bough' else p['qty']; nn=n.replace('_right','') if n[:5]!='bough' else n
         o.append((p,nn,q,p['no']))
     return o

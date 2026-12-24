@@ -23,19 +23,20 @@ def veins(name):
         a=np.array([(c[i][j]+c[(i+1)%4][j])/2 for j in(0,1)]); b=np.array([(c[(i+2)%4][j]+c[(i+3)%4][j])/2 for j in(0,1)]); o.append((a+(b-a)*.16,b-(b-a)*.16))
     return o
 def path3(pts,layer,closed=0): return "0\nPOLYLINE\n8\n%s\n66\n1\n70\n%d\n10\n0\n20\n0\n30\n0\n"%(layer,closed)+"\n".join(f"0\nVERTEX\n8\n{layer}\n10\n{x:.5f}\n20\n{y:.5f}\n30\n0" for x,y in pts)+f"\n0\nSEQEND\n8\n{layer}"
-os.system('rm -f out/dxf/*'); n=0
-for p in P:
-    if p['name'] in ('case','bezel','case_back'): continue      # turned and milled shapes: STEP only
-    if p['name'].endswith('_left') and p['name'][:5]!='bough' or p['name']=='movement': continue
-    zmin=min(a for _,a,_ in p['layers']); L=[]
-    for i,(g,a,b) in enumerate(p['layers']): L+=ents(g,f"Z{round((a-zmin)*1000):04d}_TO_{round((b-zmin)*1000):04d}_UM")
-    if p['name'][:5]=='bough' or p['name']=='shoot': L+=[path3(v,'ENGRAVE_VEIN_WIDTH_60_DEPTH_30_UM') for v in veins(p['name'])]
-    if p['grp'][0]=='bough':
-        a=next(a for a in A if a['k']==p['grp'][1]); m=p['grp'][2]; L.append(path3([(m*x,y) for x,y in (P_(a,a['Rr']+.05,a['dc']),P_(a,a['Ro']-.05,a['dc']))],'ENGRAVE_INDEX_LINE_30_UM'))
-    if p['name']=='cam_wheel':
-        L.append(path3([((3+LIFT*(1-grow(h)))*math.cos(math.radians(-90+15*(h-18))),(3+LIFT*(1-grow(h)))*math.sin(math.radians(-90+15*(h-18)))) for h in np.arange(6,30,.05)],'ROLLER_CENTER_PATH',1))
-    if p['name'] in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw'):
-        L=[]; g0=p['layers'][0][0]; c=max(g0.geoms,key=lambda q:q.centroid.y).centroid
-        for i,(g,a_,b_) in enumerate(p['layers']): L+=ents(min(g.geoms,key=lambda q:q.distance(c)),f"Z{round((a_-zmin)*1000):04d}_TO_{round((b_-zmin)*1000):04d}_UM")
-    open(f"out/dxf/{p['no']}_{p['name'].replace('_right','') if p['name'][:5]!='bough' else p['name']}.dxf",'w').write("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n"+"\n".join(L)+"\n0\nENDSEC\n0\nEOF\n"); n+=1
-print(n,'dxf')
+if __name__=='__main__':
+    os.system('rm -f out/dxf/*'); n=0
+    for p in P:
+        if p['name'] in ('case','bezel','case_back'): continue      # turned and milled shapes: STEP only
+        if p['name'].endswith('_left') and p['name'][:5]!='bough' or p['name']=='movement': continue
+        zmin=min(a for _,a,_ in p['layers']); L=[]
+        for i,(g,a,b) in enumerate(p['layers']): L+=ents(g,f"Z{round((a-zmin)*1000):04d}_TO_{round((b-zmin)*1000):04d}_UM")
+        if p['name'][:5]=='bough' or p['name']=='shoot': L+=[path3(v,'ENGRAVE_VEIN_WIDTH_60_DEPTH_30_UM') for v in veins(p['name'])]
+        if p['grp'][0]=='bough':
+            a=next(a for a in A if a['k']==p['grp'][1]); m=p['grp'][2]; L.append(path3([(m*x,y) for x,y in (P_(a,a['Rr']+.05,a['dc']),P_(a,a['Ro']-.05,a['dc']))],'ENGRAVE_INDEX_LINE_30_UM'))
+        if p['name']=='cam_wheel':
+            L.append(path3([((3+LIFT*(1-grow(h)))*math.cos(math.radians(-90+15*(h-18))),(3+LIFT*(1-grow(h)))*math.sin(math.radians(-90+15*(h-18)))) for h in np.arange(6,30,.05)],'ROLLER_CENTER_PATH',1))
+        if p['name'] in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw'):
+            L=[]; g0=p['layers'][0][0]; c=max(g0.geoms,key=lambda q:q.centroid.y).centroid
+            for i,(g,a_,b_) in enumerate(p['layers']): L+=ents(min(g.geoms,key=lambda q:q.distance(c)),f"Z{round((a_-zmin)*1000):04d}_TO_{round((b_-zmin)*1000):04d}_UM")
+        open(f"out/dxf/{p['no']}_{p['name'].replace('_right','') if p['name'][:5]!='bough' else p['name']}.dxf",'w').write("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n"+"\n".join(L)+"\n0\nENDSEC\n0\nEOF\n"); n+=1
+    print(n,'dxf')

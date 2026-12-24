@@ -5,11 +5,11 @@ import * as T from '../vendor/three.module.js';
 import { gunzipSync } from '../vendor/fflate.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { strap, GRAIN } from './strap.js';
-import { pose, LAYERS, LAYER_OF } from './motion.js';
+import { pose, LAYERS, LAYER_OF, ROTOR } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
-const SIZE = 1157498; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const SIZE = 1138520; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -20,6 +20,7 @@ const FINISH = {
   white: [[.88, .88, .87], .15, 1, 0], cube: [[.92, .62, .35], .23, 1, 0], nip: [[.55, .47, .39], .27, 1, 0],
   ruby: [[.55, .01, .05], .08, 0, 0], rubber: [[.02, .02, .02], .6, 0, 0], rhod: [[.50, .51, .53], .36, 1, 6],
   rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
+  enggold: [[.88, .47, .29], .15, 1, 0], rotgold: [[.86, .46, .285], .22, 1, 0],
 };
 
 const PASSES = devicePixelRatio > 2 ? 2 : 3;       // looks at each moving frame, see sample()
@@ -80,6 +81,29 @@ const LEATHER = METAL.replace('uniform vec3 col;', `${GRAIN}uniform vec3 col;`)
  vec2 wide=fwidth(q);N=normalize(N-grain*smoothstep(.07,.035,max(wide.x,wide.y))*(Tx*(high(q+vec2(.05,0))-H)-Ty*(high(q+vec2(0,.05))-H))/.05);float nv=`)
   .replace('wp+N*.02', 'wp+N*.15').replace('6.2831853*hash(gl_FragCoord.xy+3.)', '.6').replace('*vec3(3.6,3.35,3.0)*keyGain', '*vec3(1.4,1.3,1.2)*keyGain')      // an even shadow edge: grain in it would crawl along the strap as it turns
   .replace('if(metal<.5)c+=E(N,1.)*col*occ;', 'c=c*vec3(.92,.98,1.05)+E(N,1.)*(col+vec3(.034,.036,.038)*pow(1.-nv,2.5))*occ;');
+// The engraved back. One grey picture (assets/model/engraving.webp) holds, for the bridges and for the rotor, the slope of the
+// surface across and up and how much of it is raised, polished metal rather than dark ground. The same light then falls on it.
+const VERT_TURN = VERT.replace('centroid', 'flat out mat3 turn;centroid').replace('void main(){', 'void main(){turn=mat3(modelMatrix);');
+const carved = (look, shine = '') => METAL.replace('uniform vec3 col;', 'uniform vec3 col;uniform sampler2D carving;flat in mat3 turn;')
+  .replace('float ro=rough;', `float ro=rough;vec3 tint=col;{${look}N=normalize(turn*vec3(k.xy,-sqrt(max(.05,1.-dot(k.xy,k.xy)))));}${shine}`).replace('mix(vec3(.04),col,metal)', 'mix(vec3(.04),tint,metal)');
+const READ = 'k=vec3(texture(carving,a).r,texture(carving,a+d).r,texture(carving,a+e).r);k.xy=(k.xy*255.-128.)/127.;';
+const BRIDGES = carved(`vec2 a=vec2(op.x+15.12,15.12-op.y)/60.48,d=vec2(.5,0.),e=d.yx;vec3 k;${READ}tint=mix(vec3(.05,.05,.055),vec3(.82,.82,.815),k.z);ro=mix(.55,.21,k.z);`);
+const WORDS = carved(`vec2 a=vec2((op.x-(${ROTOR[0]})+7.2)/51.861,(1.5-(op.y-${ROTOR[1]}))/51.861)+.5,d=vec2(0.,1./6.),e=d*2.;vec3 k;${READ}tint=mix(vec3(.042,.021,.016),vec3(.87,.47,.293),k.z);ro=mix(.55,.16,k.z);`);
+const GRAINED = carved('vec3 k=texture(carving,op.xy/vec2(.72,1.2384)).rgb;k.xy=k.xy*2.-1.;');
+
+// The base plate's small round overlapping spots: one tile of them, drawn here.
+function spots() {
+  const W = 96, H = 165, X = .72, Y = 1.2384, R = .62, px = new Uint8Array(W * H * 4), high = (x, y) => {
+    for (let j = 3; j > -4; j--) for (let i = 3; i > -4; i--) { const q = Math.hypot(x - (i + (j & 1) / 2) * X, y - j * Y / 2); if (q < R) return .010 * Math.cos(q * 40.54) + .018 * (q / R) ** 2; }
+    return 0;
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = x / W * X, v = y / H * Y, e = .012, a = Math.max(-.5, Math.min(.5, (high(u + e, v) - high(u - e, v)) / e / 2)), b = Math.max(-.5, Math.min(.5, (high(u, v + e) - high(u, v - e)) / e / 2));
+    px.set([128 + 127 * a, 128 + 127 * b, 255, 255], (y * W + x) * 4);
+  }
+  return Object.assign(new T.DataTexture(px, W, H), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+}
+
 const GLASS = COMMON + `uniform float refl;
 void main(){if(fade<=0.)discard;vec3 N=normalize(wn),V=normalize(eye-wp);if(dot(N,V)<0.)N=-N;
  float f=.04+.96*pow(1.-dot(N,V),5.);o=vec4(fold(E(reflect(-V,N),.04)*f*refl*fade*dim),f*refl*fade*.5);}`;
@@ -171,8 +195,10 @@ export class Viewer {
     const make = (fragmentShader, u, x) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...this.u, fade: f(1), dim: f(1), ...u }, side: T.DoubleSide, ...x });
     const mats = this.mats = {};
     for (const k in FINISH) { const [c, ro, m, b] = FINISH[k]; mats[k] = make(METAL, { col: { value: new T.Vector3(...c) }, rough: f(ro), metal: f(m), brushed: f(b) }); }
+    this.carving = f(null); const cut = (shader, k, map) => { mats[k] = make(shader, { col: { value: new T.Vector3(.17, .17, .182) }, rough: f(.33), metal: f(1), brushed: f(0), carving: map }, { vertexShader: VERT_TURN }); };
+    cut(BRIDGES, 'engraved', this.carving); cut(WORDS, 'engravedrotor', this.carving); cut(GRAINED, 'perlage', this.grain = f(null));
     const blend = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
-    mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend);
+    mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend); mats.clear = make(GLASS, { refl: f(.09) }, blend);
 
     await this.unpack(watch);
     const skin = (col, ro, grain) => make(LEATHER, { col: { value: new T.Vector3(...col) }, rough: f(ro), metal: f(0), brushed: f(0), grain: f(grain) }, { vertexShader: VERT_UV });
@@ -215,7 +241,16 @@ export class Viewer {
   }
 
   /** The movement, the back and what the tree hides. */
-  async more(base) { this.base = base; await this.unpack(await bytes(`${base}inside.bin`, () => {}), true); this.whole = this.fresh = true; }
+  async more(base) {
+    this.base = base; const [file, map] = await Promise.all([bytes(`${base}inside.bin`, () => {}), this.picture(`${base}engraving.webp`)]);
+    this.carving.value = map; this.r.initTexture(map); await pause(); this.grain.value = spots(); await pause(); await this.unpack(file, true);
+    this.r.setRenderTarget(this.rt); await this.r.compileAsync(this.scene, this.cam); this.whole = this.fresh = true;
+  }
+
+  async picture(url) {
+    const img = new Image(); img.src = url; await img.decode();
+    return Object.assign(new T.Texture(img), { format: T.RedFormat, internalFormat: 'R8', flipY: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: 8, needsUpdate: true });
+  }
 
   /** Fine detail, fetched the first time a view is close enough to show it. */
   async refine() {
@@ -250,7 +285,7 @@ export class Viewer {
         g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; made.push(g); continue;
       }
       const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
-      this.meshes.push(this.mesh(light, this.mats[material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
+      this.meshes.push(this.mesh(light, this.mats[part === 'back_crystal' ? 'clear' : material], { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
     }
     if (inside) await this.upload(made);
   }

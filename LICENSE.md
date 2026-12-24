@@ -6,4 +6,4 @@ Copyright 2026 jdross.
 
 **The site code** is licensed under MIT: `index.html`, `css/`, `js/` and `tools/`. Full text: [LICENSES/MIT.txt](LICENSES/MIT.txt).
 
-**Not covered:** the movement stand-in (`assets/model/movement.glb`, and its copy in `assets/model/inside.bin` and `fine.bin`), the film and pictures, and third-party software and fonts, which keep their own licenses. See [NOTICE.md](NOTICE.md).
+**Not covered:** the movement stand-in (`assets/model/movement.glb`, and its copy in `assets/model/inside.bin`, `fine.bin` and `engraving.webp`), the film and pictures, and third-party software and fonts, which keep their own licenses. See [NOTICE.md](NOTICE.md).

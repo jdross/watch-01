@@ -1,4 +1,4 @@
-// The words and lists on the page. Figures come from the specification, revision G.
+// The words and lists on the page. Figures come from the specification, revision I.
 
 // What the tree is set upon, in place before the first step.
 export const GROUND = ['movement', 'plate', 'drive', 'cam', 'bridge', 'slide', 'roller'];
@@ -13,12 +13,12 @@ function BOUGHS() { return [0, 1, 2, 3, 4, 5].map(k => `b${k}`); }
 
 export const PHOTOS = [
   ['canopy', 2160, 1350, 'The canopy, late afternoon'], ['six-morning', 1080, 1350, 'Six in the morning'], ['midday', 1080, 1350, 'Midday'], ['six-evening', 1080, 1350, 'Six in the evening'],
-  ['roots', 2160, 1350, 'The roots, and the name'], ['crown', 2160, 1350, 'The rope-edged crown'], ['drive', 2160, 1350, 'Beneath the trunk'], ['angle', 1080, 1350, 'Half past five, almost full'],
+  ['roots', 2160, 1350, 'The roots, and the name'], ['crown', 2160, 1350, 'The rope-edged crown'], ['drive', 2160, 1350, 'Beneath the trunk'], ['angle', 1080, 1350, 'Half past five, almost full'], ['back', 1080, 1350, 'The side only you see'], ['name', 2160, 1350, 'The name, in motion'], ['weave', 2160, 1350, 'The weave'],
 ];
 
 export const BUNDLES = [
-  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 23 MB', 'ldor-vdor-parts.zip'],
-  ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 4 MB', 'ldor-vdor-specification.pdf'],
+  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 22 MB', 'ldor-vdor-parts.zip'],
+  ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 9 MB', 'ldor-vdor-specification.pdf'],
 ];
 
-export const LICENCE = 'The design is free to use, change, make and sell under CERN-OHL-P 2.0, and the site code under MIT, both without warranty. The Sellita movement is not included.';
+export const LICENCE = 'The design is free to use, change, make and sell under CERN-OHL-P 2.0, and the site code under MIT, both without warranty. The Vaucher movement is not included.';
