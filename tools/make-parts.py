@@ -15,6 +15,7 @@ for no, name, qty, mat, zh, proc, finish, sheet, dxf, step, *_ in rows:
     if str(mat).startswith('Bought'): mat, proc, finish = '', 'Bought', ''
     # the engraving is on parts that come with the movement
     keys = {620: ['movement_engraving', 'movement_bridges'], 621: ['movement_rotor_engraving', 'movement_rotor', 'movement_hub']}.get(no, keys)
+    if no == 202: keys.append('signature')
     if no in (620, 621): mat = {620: 'Bright silver-colored relief', 621: 'Rose gold relief'}[no]; proc = 'Engraved by hand'
     out.append(dict(no=no, name=name, qty=qty, material=mat or '', process=proc or '', finish=finish or '', sheet=sheet if sheet not in ('-', None) else '', dxf=dxf, step=step, keys=keys,
                     dims=[t[:2] for t in TOL.get(stem, [])][:4]))

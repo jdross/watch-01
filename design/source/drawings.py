@@ -43,6 +43,11 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
         hid=L[0][0].boundary.difference(L[1][0].boundary.buffer(.004))      # where the thicker stem ends, on the back
         for q in getattr(hid,'geoms',[hid]):
             if q.length>.03: ax.plot(*q.xy,lw=.7,ls=(0,(3,1.5)),color='#1f4e79',zorder=9)
+    if name=='tree_bridge':
+        import shapely.wkt as _w; G=_w.loads(open('signature.wkt').read()); patch(ax,G,'#1f4e79',z=9); b=G.bounds
+        iw,ih=63,35; k=17; ia=fig.add_axes([224/297,57/210,iw/297,ih/210]); ia.set_xlim((b[0]+b[2])/2-iw/2/k,(b[0]+b[2])/2+iw/2/k); ia.set_ylim((b[1]+b[3])/2-ih/2/k,(b[1]+b[3])/2+ih/2/k); ia.set_xticks([]); ia.set_yticks([]); [v.set_linewidth(.4) for v in ia.spines.values()]; patch(ia,G,'#3a3d44',z=2)
+        ia.text(.02,.95,f'Signature, {k}:1. Center (11.75, -6.75)',transform=ia.transAxes,fontsize=6.2,va='top'); dim(ia,b[0],b[2],b[1]-.22,f'{b[2]-b[0]:.2f}'); dim(ia,b[1],b[3],b[0]-.10,f'{b[3]-b[1]:.2f}',True)
+        ax.add_patch(Rectangle((b[0]-.25,b[1]-.25),b[2]-b[0]+.5,b[3]-b[1]+.5,fill=False,lw=.4,ec='#1f4e79',zorder=10))
     dim(ax,x0,x1,y1+4/s,f'{W:.3f}'); dim(ax,y0,y1,x0-4/s,f'{H:.3f}',True)
     if x0<0<x1: ax.plot([0,0],[y0-2/s,y1+2/s],lw=.3,color='#a33',ls='-.',zorder=9)
     if y0<0<y1: ax.plot([x0-2/s,x1+2/s],[0,0],lw=.3,color='#a33',ls='-.',zorder=9)

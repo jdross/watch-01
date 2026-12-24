@@ -52,6 +52,8 @@ if __name__=='__main__':
                     xm=math.sqrt(max(0,15.88**2-y*y)); xs=np.linspace(-1,xm,400); v=[w(x,y) for x in xs]; i=next((i for i,q in enumerate(v) if q>lv),None)
                     if i is not None: c.append((xs[i],y))
                 L.append(path3(c,nm))
+        if p['name']=='tree_bridge' and os.path.exists('signature.wkt'):      # signature on the front ridge
+            import shapely.wkt as _w; L+=ents(_w.loads(open('signature.wkt').read()),'LASER_MARK_SIGNATURE')
         if p['name'] in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw'):
             L=[]; g0=p['layers'][0][0]; c=max(g0.geoms,key=lambda q:q.centroid.y).centroid
             for i,(g,a_,b_) in enumerate(p['layers']): L+=ents(min(g.geoms,key=lambda q:q.distance(c)),f"Z{round((a_-zmin)*1000):04d}_TO_{round((b_-zmin)*1000):04d}_UM")

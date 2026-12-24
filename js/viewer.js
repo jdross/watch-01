@@ -9,7 +9,7 @@ import { pose, LAYERS, LAYER_OF, ROTOR } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
-const SIZE = 1227187; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const SIZE = 1228474; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -21,7 +21,7 @@ const FINISH = {
   ruby: [[.55, .01, .05], .08, 0, 0], rubber: [[.02, .02, .02], .6, 0, 0], rhod: [[.50, .51, .53], .36, 1, 6],
   rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
   sunr: [[.95, .62, .33], .22, 1, 0], moon: [[.82, .83, .85], .22, 1, 0], starm: [[.85, .86, .88], .25, 1, 0],
-  hillfar: [[.060, .060, .066], .42, 1, 0], hillnear: [[.036, .036, .041], .46, 1, 0],
+  hillfar: [[.060, .060, .066], .42, 1, 0], hillnear: [[.036, .036, .041], .46, 1, 0], signature: [[.062, .061, .064], .50, 1, 0],
   enggold: [[.88, .47, .29], .15, 1, 0], rotgold: [[.86, .46, .285], .22, 1, 0],
 };
 

@@ -13,7 +13,7 @@ function BOUGHS() { return [0, 1, 2, 3, 4, 5].map(k => `b${k}`); }
 
 export const PHOTOS = [
   ['canopy', 2160, 1350, 'The canopy, late afternoon'], ['six-morning', 1080, 1350, 'Six in the morning'], ['midday', 1080, 1350, 'Midday'], ['six-evening', 1080, 1350, 'Six in the evening'],
-  ['roots', 2160, 1350, 'The roots, and the name'], ['crown', 2160, 1350, 'The rope-edged crown'], ['drive', 2160, 1350, 'Beneath the trunk'], ['angle', 1080, 1350, 'Half past five, almost full'], ['back', 1080, 1350, 'The side only you see'], ['name', 2160, 1350, 'The name, in motion'], ['weave', 2160, 1350, 'The weave'],
+  ['roots', 2160, 1350, 'The roots, and the name'], ['crown', 2160, 1350, 'The rope-edged crown'], ['drive', 2160, 1350, 'Beneath the trunk'], ['angle', 1080, 1350, 'Half past five, almost full'], ['back', 1080, 1350, 'The reverse'], ['name', 2160, 1350, 'The winder'], ['weave', 2160, 1350, 'The weave'],
 ];
 
 export const BUNDLES = [

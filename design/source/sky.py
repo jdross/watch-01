@@ -38,3 +38,6 @@ def hills(arms_all,SLOT,REC,rackland,holes):
     fin=lambda g:g.buffer(.3).buffer(-.3)
     HB=fin(unary_union([rim,land_(hill),MOUND,hub])); H2=fin(unary_union([rim,land_(hill2),box(-2.7,-13.9,2.7,-1.7).buffer(.4).buffer(-.4)]))
     cut=holes.union(C(1.25)); return HB.difference(REC).difference(cut).difference(HIGH),HB.difference(rackland).difference(cut),H2.difference(rackland).difference(cut)
+# signature on the near hills, laser marked; outline in mm, seen from the dial
+import shapely.wkt as _wkt, os as _os
+SIGN=_wkt.loads(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'signature.wkt')).read())

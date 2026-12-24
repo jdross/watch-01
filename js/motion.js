@@ -54,7 +54,7 @@ export const LAYERS = [
   ['drive', ['hour_bell', 'minute_arbor'], -13],
   ['plate', ['module_plate', 'locating_pin', 'reduction_wheel', 'reduction_stud', 'support_low'], -8.5],
   ['cam', ['cam_wheel', 'sun', 'moon', 'stars'], -5],
-  ['bridge', ['tree_bridge', 'center_tube', 'support_high'], 1],
+  ['bridge', ['tree_bridge', 'center_tube', 'support_high', 'signature'], 1],
   ['slide', ['slide', 'carriage_screw', 'arbor_right', 'arbor_left', 'pinion_0_right', 'pinion_0_left'], 7],
   ['roller', ['cam_roller', 'cam_roller_pin'], 7],
   ...[0, 1, 2, 3, 4, 5].map(k => [`b${k}`, [`guide_${k}`, `pinion_${k + 1}_right`, `pinion_${k + 1}_left`, ...(k ? [`bough_${k}_right`, `bough_${k}_left`] : ['shoot'])], 10 + 3.8 * k]),

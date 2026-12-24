@@ -38,7 +38,7 @@ for (const f of ['watch', 'movement']) {
     if (Math.abs(s[0] - s[1]) + Math.abs(s[0] - s[2]) > 1e-9) throw new Error(`${part}: uneven scale`);
     const from = p.getAttribute('POSITION'), slopes = p.getAttribute('NORMAL'), all = from.getCount(), P = new Float32Array(all * 3), N = new Float32Array(all * 3), e = [];
     for (let i = 0; i < all; i++) { from.getElement(i, e); for (let k = 0; k < 3; k++) P[i * 3 + k] = e[k] * s[0]; slopes.getElement(i, e); const l = Math.hypot(...e) || 1; for (let k = 0; k < 3; k++) N[i * 3 + k] = e[k] / l; }
-    const [near, far] = /^(motto|base_ring)$/.test(part) ? [LETTERS, LETTERS] : material === 'rose' && /^(trunk|roots)$/.test(part) ? BARK : [FINE, LIGHT], fine = simplify(new Uint32Array(p.getIndices().getArray()), P, N, near), light = simplify(fine, P, N, far), shade = MeshoptSimplifier.simplify(light, P, 3, 0, SHADE, ['ErrorAbsolute', 'Permissive', 'Prune'])[0];
+    const [near, far] = /^(motto|base_ring|signature)$/.test(part) ? [LETTERS, LETTERS] : material === 'rose' && /^(trunk|roots)$/.test(part) ? BARK : [FINE, LIGHT], fine = simplify(new Uint32Array(p.getIndices().getArray()), P, N, near), light = simplify(fine, P, N, far), shade = MeshoptSimplifier.simplify(light, P, 3, 0, SHADE, ['ErrorAbsolute', 'Permissive', 'Prune'])[0];
     count[0] += p.getIndices().getCount() / 3; count[1] += fine.length / 3; count[2] += light.length / 3; count[3] += shade.length / 3;
     // both share one list of points: first those of light detail, then the rest
     const sort = I => { const [map, used] = MeshoptEncoder.reorderMesh(I, true, true), order = new Uint32Array(used); map.forEach((to, i) => { if (to !== 0xffffffff) order[to] = i; }); I.forEach((to, i) => { I[i] = order[to]; }); return order; };

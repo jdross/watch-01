@@ -26,7 +26,7 @@ U=[('back',['case_back','back_crystal','back_screw','back_gasket'],-42),('case',
  ('slide',['slide','cam_roller','cam_roller_pin','carriage_screw','arbor_right','arbor_left','pinion_0_right','pinion_0_left'],7)]
 for k in range(8): U.append((f'b{k}',[f'guide_{k}',f'pinion_{k+1}_right',f'pinion_{k+1}_left']+(['shoot'] if k==0 else [f'bough_{k}_right',f'bough_{k}_left']),10+2.7*k))
 U+=[('trunk',['trunk'],32),('roots',['spacer_ring','earth_plate','roots','module_screw'],36),('ring',['base_ring','motto'],41),('hands',['hour_hand','minute_hand'],45),('bezel',['bezel','bezel_gasket'],48),('glass',['crystal','crystal_gasket'],54)]
-UOF={p:u for u,l,_ in U for p in l}; UOF.update(sun="cam",moon="cam",stars="cam",support_low="plate",support_high="bridge"); GAP={u:d for u,_,d in U}
+UOF={p:u for u,l,_ in U for p in l}; UOF.update(sun="cam",moon="cam",stars="cam",support_low="plate",support_high="bridge",signature="bridge"); GAP={u:d for u,_,d in U}
 cl=lambda x:min(1.,max(0.,x)); ss=lambda x:(lambda x:x*x*(3-2*x))(cl(x)); s5=lambda x:(lambda x:x**3*(x*(6*x-15)+10))(cl(x))
 eo=lambda x:1-(1-cl(x))**3
 mix=lambda a,b,t:tuple(p+(q-p)*t for p,q in zip(a,b))

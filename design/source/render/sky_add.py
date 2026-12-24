@@ -31,7 +31,7 @@ def dome(x,y,r,z0,z1,n=96,m=14):
         for k in range(n): a=i*n+k;b=i*n+(k+1)%n;c=a+n;d=b+n; F+=[(a,c,d),(a,d,b)]
     F=np.array(F).ravel(); return np.array(V)[F],np.array(N)[F]
 W=RENDER+'/web/'; ME=json.load(open(W+'watch.json')); B=open(W+'watch.bin','rb').read(); o=[]; blob=bytearray()
-NEW=('cam_wheel','tree_bridge','sun','moon','stars','support_low','support_high')
+NEW=('cam_wheel','tree_bridge','sun','moon','stars','support_low','support_high','signature')
 K,F="'cam'","'fixed'"
 for m in ME:
     if m['part'] in NEW: continue
@@ -46,4 +46,7 @@ put('cam_wheel',K,'skyC',ext(L[4][0],.49,.66,.012)); put('cam_wheel',K,'skyC',ex
 put('sun',K,'sunr',ext(SK.SUNG,.60,.72,.02)); put('sun',K,'sund',dome(*SK.S0,1.42,.70,.79)); put('moon',K,'moon',ext(SK.MOONG,.60,.76,.05))
 put('stars',K,'starm',ext(SK.STARS1,.60,.69,.012)); put('stars',K,'starm',ext(SK.STARS2,.75,.83,.012))
 put('support_low',F,'ruby',ext(SK.LOW,.18,.475)); put('support_high',F,'ruby',ext(SK.HIGH,.68,.98))
+# the signature: a laser mark on the front ridge, drawn a hair above it
+v,f=tri(SK.SIGN); a,b=v[f][:,1]-v[f][:,0],v[f][:,2]-v[f][:,0]; f=np.where((a[:,0]*b[:,1]-a[:,1]*b[:,0]<0)[:,None],f[:,::-1],f); v=np.c_[v,np.full(len(v),1.183)][f].reshape(-1,3)
+put('signature',F,'sig1',(v,np.tile([0,0,1.],(len(v),1))))
 json.dump(o,open(W+'watch.json','w')); open(W+'watch.bin','wb').write(blob); print(len(o),'meshes',round(len(blob)/1e6,1),'MB')

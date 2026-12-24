@@ -75,14 +75,14 @@ const opening = t => {
   if ((t -= .3) < GROW) return 6 + 12 * mix(clamp(t / GROW), ease(t / GROW), .5);
   return mix(18, local(), ease((t - GROW - HOLD) / SETTLE));
 };
-// Someone who is still on the opening a moment after it ends is shown the way on. Any scroll puts the hint away for good.
+// Someone who has not scrolled 1.5 seconds after the name appears is shown the way on. Any scroll puts the hint away for good.
 const cue = $('#cue'); let waiting = 0, moved = false;
-const invite = () => { waiting ||= setTimeout(() => { if (!moved && scrollY < 8) cue.hidden = false; }, 1200); };
+const CUE = 1.5, invite = () => { waiting ||= setTimeout(() => { if (!moved && scrollY < 8) cue.hidden = false; }, CUE * 1000); };
 addEventListener('scroll', () => { if (scrollY >= 8 && !moved) { moved = true; cue.classList.add('gone'); setTimeout(() => { cue.hidden = true; }, 500); } }, { passive: true });
 cue.onclick = e => { e.preventDefault(); $('#day').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
 const SCENES = {
   hero(p, c) {
-    if (ready && (still.matches || played >= OPENING)) invite();
+    if (ready && lines.at(-1).matches('.said') || still.matches && ready) invite();
     if (ready && played < OPENING) { played += c.dt; lines.forEach(e => { if (played > +e.dataset.at) e.classList.add('said'); }); }
     const h = opening(played), speed = Math.abs(opening(played + .02) - h) / .02;      // hours a second
     return frameIn(c.box, WORN, view({ strap: 1, y: -5.2, h, rush: ease((speed - .5) / 2), yaw: -20 + pointer.x * 12, pitch: -17 + pointer.y * 8, roll: -7, dist: 125, env: -6 + pointer.x * 24 }));
@@ -200,18 +200,20 @@ function frame(ms) {
   const time = ms / 1000, dt = Math.min(.1, time - last); last = time;
   // the canvas keeps its height while a phone's address bar comes and goes, so nothing jumps
   const vh = canvas.clientHeight, c = { time, dt, tall: phone.matches };
+  // the page is laid out for the screen with the browser's bars showing, which is lower than the canvas: at rest the next scene has not begun
+  const low = scenes[0].pin.clientHeight || vh;
   let S = null, seen = false, main = null, direct = false, fixed = false; const R = scenes.map(s => s.e.getBoundingClientRect());
   // Words never travel over the watch. They stand still, and fade out before the next scene's words fade in;
   // where a solid section is next, it slides over the words and the watch together.
   scenes.forEach((s, i) => {
     s.p = R[i].height > vh * 1.2 ? clamp(-R[i].top / (R[i].height - vh)) : 0;
     if (!s.pin) return;
-    const come = s.alone[0] ? 1 : clamp(((vh - R[i].top) / vh - .78) / .2), go = s.alone[1] ? 1 : 1 - clamp((vh - R[i + 1].top) / vh / .18);
+    const come = s.alone[0] ? 1 : clamp(((vh - R[i].top) / vh - .78) / .2), go = s.alone[1] ? 1 : 1 - clamp((low - R[i + 1].top) / low / .18);
     const o = R[i].bottom > 0 && R[i].top < vh ? Math.min(come, go) : 0;
     if (o !== s.o) s.pin.style.opacity = s.o = o; if (o) tell(s);
   });
   for (const [i, s] of scenes.entries()) {
-    const r = R[i], enter = clamp((vh - r.top) / vh); if (enter <= 0) break;
+    const r = R[i], high = s.alone[0] ? vh : low, enter = clamp((high - r.top) / high); if (enter <= 0) break;
     const near = r.bottom > 0; seen ||= near; if (!near && !S && s !== scenes.at(-1)) { S = 'skip'; continue; }
     if (near && enter > .5) main = s;
     if (s.name === 'explore' && near) { held || relax(dt); direct = true; }
