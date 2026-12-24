@@ -9,7 +9,7 @@ import { pose, LAYERS, LAYER_OF, ROTOR } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
-const SIZE = 1175939; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const SIZE = 1227187; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -20,6 +20,8 @@ const FINISH = {
   white: [[.88, .88, .87], .15, 1, 0], cube: [[.92, .62, .35], .23, 1, 0], nip: [[.55, .47, .39], .27, 1, 0],
   ruby: [[.55, .01, .05], .08, 0, 0], rubber: [[.02, .02, .02], .6, 0, 0], rhod: [[.50, .51, .53], .36, 1, 6],
   rhodb: [[.74, .75, .77], .30, 1, 6], dksteel: [[.27, .28, .31], .24, 1, 0], ink: [[.006, .006, .007], .6, 0, 0],
+  sunr: [[.95, .62, .33], .22, 1, 0], moon: [[.82, .83, .85], .22, 1, 0], starm: [[.85, .86, .88], .25, 1, 0],
+  hillfar: [[.060, .060, .066], .42, 1, 0], hillnear: [[.036, .036, .041], .46, 1, 0],
   enggold: [[.88, .47, .29], .15, 1, 0], rotgold: [[.86, .46, .285], .22, 1, 0],
 };
 
@@ -90,6 +92,15 @@ const READ = 'k=vec3(texture(carving,a).r,texture(carving,a+d).r,texture(carving
 const BRIDGES = carved(`vec2 a=vec2(op.x+15.12,15.12-op.y)/60.48,d=vec2(.5,0.),e=d.yx;vec3 k;${READ}tint=mix(vec3(.05,.05,.055),vec3(.82,.82,.815),k.z);ro=mix(.55,.21,k.z);`);
 const WORDS = carved(`vec2 a=vec2((op.x-(${ROTOR[0]})+7.2)/51.861,(1.5-(op.y-${ROTOR[1]}))/51.861)+.5,d=vec2(0.,1./6.),e=d*2.;vec3 k;${READ}tint=mix(vec3(.042,.021,.016),vec3(.87,.47,.293),k.z);ro=mix(.55,.16,k.z);`);
 const GRAINED = carved('vec3 k=texture(carving,op.xy/vec2(.72,1.2384)).rgb;k.xy=k.xy*2.-1.;');
+
+// The wheel behind the tree: bronze rays spread from the sun (at 3 o'clock on the wheel, as it stands at 18:00) and fade
+// into a blue-black night. The rays are cut into the metal, so they catch the light as the wheel turns.
+const engraved = look => METAL.replace('uniform vec3 col;', 'uniform vec3 col;flat in mat3 turn;')
+  .replace('float ro=rough;', `float ro=rough;vec3 tint=col;{vec2 d=op.xy-vec2(12.35,0.);float l=length(d),a=atan(d.y,d.x),fine=length(fwidth(op.xy))/max(l,.01);vec3 across=vec3(-d.y,d.x,0.)/max(l,.01);${look}}`)
+  .replace('mix(vec3(.04),col,metal)', 'mix(vec3(.04),tint,metal)');
+const RAYS = engraved(`float day=smoothstep(-.02,.62,op.x/(length(op.xy)+4.5));tint=mix(vec3(.018,.021,.034),vec3(.235,.13,.078),day*exp(-max(l-2.,0.)*.055));ro=mix(.38,.30,day);
+ if(abs(N.z)>.9)N=normalize(N+turn*across*sin(a*100.)*.17*day*smoothstep(3.,1.6,fine*100.));`);
+const SUN = engraved('N=normalize(N+turn*across*sin(a*40.)*.13*smoothstep(.1,.8,l)*smoothstep(3.,1.6,fine*40.));');
 
 // The base plate's small round overlapping spots: one tile of them, drawn here.
 function spots() {
@@ -197,6 +208,7 @@ export class Viewer {
     for (const k in FINISH) { const [c, ro, m, b] = FINISH[k]; mats[k] = make(METAL, { col: { value: new T.Vector3(...c) }, rough: f(ro), metal: f(m), brushed: f(b) }); }
     this.carving = f(null); const cut = (shader, k, map) => { mats[k] = make(shader, { col: { value: new T.Vector3(.17, .17, .182) }, rough: f(.33), metal: f(1), brushed: f(0), carving: map }, { vertexShader: VERT_TURN }); };
     cut(BRIDGES, 'engraved', this.carving); cut(WORDS, 'engravedrotor', this.carving); cut(GRAINED, 'perlage', this.grain = f(null));
+    for (const [k, shader, c, ro] of [['sky', RAYS, [.03, .03, .035], .34], ['sund', SUN, [.95, .60, .30], .20]]) mats[k] = make(shader, { col: { value: new T.Vector3(...c) }, rough: f(ro), metal: f(1), brushed: f(0) }, { vertexShader: VERT_TURN });
     const blend = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
     mats.sapphire = make(GLASS, { refl: f(.32) }, blend); mats.smoked = make(GLASS, { refl: f(.35) }, blend); mats.clear = make(GLASS, { refl: f(.09) }, blend);
 

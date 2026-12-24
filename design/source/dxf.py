@@ -35,6 +35,23 @@ if __name__=='__main__':
             a=next(a for a in A if a['k']==p['grp'][1]); m=p['grp'][2]; L.append(path3([(m*x,y) for x,y in (P_(a,a['Rr']+.05,a['dc']),P_(a,a['Ro']-.05,a['dc']))],'ENGRAVE_INDEX_LINE_30_UM'))
         if p['name']=='cam_wheel':
             L.append(path3([((3+LIFT*(1-grow(h)))*math.cos(math.radians(-90+15*(h-18))),(3+LIFT*(1-grow(h)))*math.sin(math.radians(-90+15*(h-18)))) for h in np.arange(6,30,.05)],'ROLLER_CENTER_PATH',1))
+        if p['name']=='cam_wheel' and 'sky' in p['title']:      # engraved rays around the sun and the two lines between which the bronze fades out
+            import sky as SK; from shapely.geometry import LineString; from shapely.ops import unary_union
+            face=Point(0,0).buffer(15.88,quad_segs=90).difference(Point(0,0).buffer(1.28)).difference(SK.G).difference(SK.SUNG.buffer(.04)); ss=lambda v:min(1,max(0,(v+.02)/.64)); w=lambda x,y:(lambda t:t*t*(3-2*t))(ss(x/(math.hypot(x,y)+4.5)))
+            for k in range(100):
+                a=2*math.pi*k/100; pts=[(12.35+r*math.cos(a),r*math.sin(a)) for r in np.arange(1.5,29,.05)]; pts=[q for q in pts if math.hypot(*q)<15.88 and w(*q)>.05]
+                if len(pts)<3: continue
+                line=LineString([pts[0],pts[-1]]); g=line.intersection(face); gf=line.intersection(SK.G.buffer(-.02))
+                for s in getattr(gf,'geoms',[gf]):
+                    if s.length>.05: L.append(path3(list(s.coords),'LASER_SKY_RAY_GROOVE_FLOOR_DEPTH_10_UM'))
+                for s in getattr(g,'geoms',[g]):
+                    if s.length>.05: L.append(path3(list(s.coords),'ENGRAVE_SKY_RAY_DEPTH_20_UM_FADING_WITH_BRONZE'))
+            for lv,nm in((.95,'BRONZE_FULL_TOWARDS_SUN'),(.05,'BRONZE_ENDS_BLACK_BEYOND')):
+                c=[]
+                for y in np.arange(-15.8,15.81,.2):
+                    xm=math.sqrt(max(0,15.88**2-y*y)); xs=np.linspace(-1,xm,400); v=[w(x,y) for x in xs]; i=next((i for i,q in enumerate(v) if q>lv),None)
+                    if i is not None: c.append((xs[i],y))
+                L.append(path3(c,nm))
         if p['name'] in('module_screw','locating_pin','carriage_screw','back_screw','holder_screw'):
             L=[]; g0=p['layers'][0][0]; c=max(g0.geoms,key=lambda q:q.centroid.y).centroid
             for i,(g,a_,b_) in enumerate(p['layers']): L+=ents(min(g.geoms,key=lambda q:q.distance(c)),f"Z{round((a_-zmin)*1000):04d}_TO_{round((b_-zmin)*1000):04d}_UM")

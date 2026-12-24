@@ -32,7 +32,12 @@ free=CAMO.buffer(-.7).difference(GRV.buffer(.45)).difference(C(2.35))
 free=[f for f in getattr(free,'geoms',[free]) if f.area>2]
 spk=unary_union([LineString([(0,0),pol(9,a)]).buffer(.35) for a in range(15,375,40)])
 opened=unary_union([p.buffer(-.3).buffer(.3) for f in free for p in getattr(f.difference(spk),'geoms',[f.difference(spk)]) if p.area>.8])
-add(105,'cam_wheel','24-hour cam wheel',[(rotate(G40,mesh_ang(30,40,-90),origin=(0,0)).difference(C(1.262,q=48)),.32,.46),(web.difference(opened),.46,.60),(web.difference(opened).difference(GRV),.60,.80)],CU,'Black rhodium; groove walls bare and polished, Ra 0.1','CNC mill, gear-cut, polish groove',grp='cam',color='#4e515a')
+import sky as SK
+_ad=C(15.9,q=90).difference(SK.FEET)
+add(105,'cam_wheel','24-hour wheel with the sky',[(rotate(G40,mesh_ang(30,40,-90),origin=(0,0)).difference(C(1.262,q=48)),.32,.46),(web,.46,.49),(C(15.9,q=90).difference(C(1.262,q=48)).difference(SK.FEET),.49,.60),(web.difference(GRV),.60,.66),(C(15.9,q=90).difference(C(8.6,q=90)).difference(SK.FEET),.60,.66),(web.difference(GRV),.66,.80)],CU,'Front and groove black DLC. Day half with 100 engraved rays, bronze PVD over the DLC, fading out. Groove floor and edges the same, no gold. Underside and gear bare, rim polished, Ra 0.1','CNC mill, gear-cut, engrave rays on a rose engine, on the groove floor by laser, polish groove walls, coat below 200 C, bronze through a raised mask',grp='cam',color='#4e515a',note='One piece. The rim runs between ruby supports 211 and 212. This sheet and the DXF files 105 to 108 show the 18:00 position, sun at 3. The STEP files show 06:00, half a turn on.')
+add(106,'sun','Sun',[(SK.SUNF,.49,.66),(SK.SUNG,.66,.72),(SK.SUND,.72,.79)],'Yellow gold 18k 2N','Domed, 40 engraved rays, polished','Turn, engrave, press two feet into the wheel and laser-weld from the back',grp='cam',color='#ecc052')
+add(107,'moon','Moon',[(SK.MOONF,.49,.66),(SK.MOONG,.66,.76)],'White gold 18k (Pd 13%)','Polished','Laser cut, press two feet into the wheel and laser-weld from the back',grp='cam',color='#e6e8ea')
+add(108,'stars','Stars',[(SK.STARS1,.65,.665),(SK.STARS2,.79,.805)],'Sterling silver 925','Bright cut','Engrave 0.05 deep, fill with silver, finish flush; shown 0.005 proud',grp='cam',color='#dfe3e8')
 # ---- plates
 BOSS=[pol(16.75,a) for a in (42,138,-22,202)]
 boss=unary_union([C(.62,*b) for b in BOSS]).intersection(C(17.4,q=60)); sc=lambda r:unary_union([C(r,*b) for b in BOSS])
@@ -44,20 +49,23 @@ for a0,a1 in ((20,70),(80,100),(110,160),(170,215),(222,262),(278,318),(325,370)
     aa=np.linspace(a0+2,a1-2,14); wins.append(Polygon([pol(15.6,a) for a in aa]+[pol(9.6,a) for a in aa[::-1]]).buffer(-.5).buffer(.5))
 wins=unary_union(wins)
 ft=lambda r:Polygon()     # the holder locates and holds the movement; dial feet can be added when Vaucher's drawing is here
-add(201,'module_plate','Module plate',[(plate.difference(C(1.05)).difference(C(.8,*TB)).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),0,.10),(plate.difference(pocket).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),.10,.33),(plate.difference(pocket).difference(sc(.25)).difference(pn),.33,.45)],BR,BLACK,'CNC mill',color='#3a3d44')
+add(201,'module_plate','Module plate',[(plate.difference(C(1.05)).difference(C(.8,*TB)).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),0,.10),(plate.difference(pocket).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),.10,.18),(plate.difference(pocket).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(SK.LOW),.18,.33),(plate.difference(pocket).difference(sc(.25)).difference(pn).difference(SK.LOW),.33,.45)],BR,BLACK,'CNC mill',color='#3a3d44')
 XR=XP+M*ZA/2
 SLOT=box(-XR-M-.04,-13.3,XR+M+.04,-1.62); REC=box(-2.42,-13.3,2.42,-1.62)
 rack=rack_teeth(XR,YP-LIFT-.75,YP+.75,out=False)     # teeth that point inward from the slot edge
 arms=unary_union([ring(15.95,17.4),C(1.62),box(-3.15,-13.9,3.15,-1.3)]+[LineString([(0,0),pol(3.2,a),pol(9.5,a+s),pol(16.6,a+1.6*s)]).buffer(w,join_style=1) for a,s,w in ((38,8,.5),(142,-8,.5),(76,-6,.42),(104,6,.42),(8,-6,.45),(172,6,.45))]+[LineString([(m*2.6,-12.8),pol(16.6,-90+m*28)]).buffer(.5) for m in(1,-1)]+[box(-1,-16.5,1,-13)]).buffer(.35).buffer(-.35)
 land=SLOT.difference(rack)
-add(202,'tree_bridge','Tree bridge',[(ring(16.75,17.4).union(boss).difference(sc(.32)).difference(pn),.45,.84),(arms.union(boss).difference(REC).difference(C(1.25,q=48)).difference(sc(.32)).difference(pn),.84,.99),(arms.union(boss).difference(land).difference(C(1.25,q=48)).difference(sc(.32)).difference(pn),.99,1.18)],BR,BLACK+'; slideways and rack bare','CNC mill; slot and rack by wire EDM',color='#33363d')
+HL=SK.hills(arms.union(boss),SLOT,REC,land,sc(.32).union(pn))
+add(202,'tree_bridge','Tree bridge with hills',[(ring(16.75,17.4).union(boss).difference(sc(.32)).difference(pn),.45,.84),(HL[0],.84,.99),(HL[1],.99,1.12),(HL[2],1.12,1.18)],BR,BLACK+'; slideways and rack bare','CNC mill; slot and rack by wire EDM',color='#33363d',note='The skyline is the bridge: two ridges, the front one 0.06 higher.')
+add(211,'support_low','Lower ruby support',[(SK.LOW,.18,.475)],'Synthetic ruby','Polished, Ra 0.05','Bought, press in, set height 0.475',qty=4,color='#d0214f',note='The wheel rim rests on these. Clearance 0.015.')
+add(212,'support_high','Upper ruby support',[(SK.HIGH,.68,.99)],'Synthetic ruby','Polished, Ra 0.05','Bought, press into the bridge from below, set height 0.68',qty=3,color='#d0214f',note='Keeps the rim from tipping up. Clearance 0.02.')
 add(203,'center_tube','Center tube',[(ring(1.05,1.25),.48,1.04),(ring(.27,1.25),1.04,1.18),(ring(.27,RPOST),1.18,3.34)],ST,'Hardened 600 HV, bore polished','Turn, harden, hone',color='#c3c8cf')
 add(204,'spacer_ring','Spacer ring',[(ring(16.9,17.4).union(boss).difference(sc(.32)).difference(pn),1.18,3.13)],BR,BLACK,'Turn, mill bosses',color='#33363d')
-ROOTF=unary_union([Polygon(g.exterior) for g in getattr(ROOTS.buffer(.012),'geoms',[ROOTS.buffer(.012)])]).buffer(-.012); ROOTF=ROOTF.union(ROOTS); _E=ring(16.4,17.4).union(EARTH).union(boss).intersection(C(17.4,q=60)).difference(ROOTF.buffer(.01)); ROOTF=unary_union([ROOTF]+[q.buffer(.0125) for q in sorted(getattr(_E,'geoms',[_E]),key=lambda q:q.area)[:-1]]).buffer(.002).buffer(-.002)     # roots with the soil between the strands closed
+ROOTF=unary_union([Polygon(g.exterior) for g in getattr(ROOTS.buffer(.012),'geoms',[ROOTS.buffer(.012)])]).buffer(-.012); ROOTF=ROOTF.intersection(EARTH).union(ROOTS); _E=ring(16.4,17.4).union(EARTH).union(boss).intersection(C(17.4,q=60)).difference(ROOTF.buffer(.01)); ROOTF=unary_union([ROOTF]+[q.buffer(.0125) for q in sorted(getattr(_E,'geoms',[_E]),key=lambda q:q.area)[:-1]]).buffer(.002).buffer(-.002)     # roots with the soil between the strands closed
 add(205,'earth_plate','Earth plate',[(ring(16.4,17.4).union(EARTH).union(boss).intersection(C(17.4,q=60)).difference(ROOTF.buffer(.01)).difference(sc(.32)).difference(pn),3.13,3.25)],'Steel 1.4310, sheet 0.12',BLACK,'Laser or wire EDM',color='#2f3138')
 add(209,'module_screw','Module screw S0.6',[(sc(.245),.02,3.25),(sc(.42),3.25,3.43)],ST,'Hardened 500 HV, polished head','Turn, thread S0.6 on the last 0.45',qty=4,color='#c3c8cf',note='Goes in from the dial side and threads into the module plate. Head slot 0.10 wide, 0.08 deep.')
 add(210,'locating_pin','Locating pin',[(unary_union([C(.15,*pol(17.15,a)) for a in (60,240)]),.02,3.24)],ST,'Hardened 600 HV','Turn, press into module plate',qty=2,color='#c3c8cf')
-add(206,'roots','Roots',[(ROOTF,3.13,3.21),(ROOTS,3.21,3.36)],AU5,'Hand engraved bark, relief 0.05 to 0.20, bright cut edges','CNC mill, hand engrave, set flush into the earth plate, laser weld from the back',color='#b8784c',note='One piece. The floor between the root strands is 0.08 thick and black rhodium plated, so it reads as soil.')
+add(206,'roots','Roots',[(ROOTF,3.13,3.21),(ROOTS,3.21,3.36)],AU5,'Carved bark, relief up to 0.15, polished along the lines; floor black rhodium','CNC mill to the STL file, finish by hand along the bark, plate the floor, set flush into the earth plate, laser weld from the back',color='#b8784c',note='One piece. The floor between the root strands is 0.08 thick and black rhodium plated, so it reads as soil.')
 # ---- carriage
 WING=box(-2.405,-7.3,2.405,-1.72); BBODY=box(-.98,-7.3,.98,-1.72); BIG=unary_union([box(-.98,-7.3,.98,-1.72)])
 shank=unary_union([C(.25,*s) for s in SCR]); head=unary_union([C(.45,*s) for s in SCR])
@@ -71,7 +79,7 @@ for k in range(6):
     W=unary_union([w.difference(sh) for w in walls(k)])
     add(310+k,f'guide_{k}',f'Guide plate {k}',[(fl,z,z+FLOOR),(W,z+FLOOR,z+PITCH)],NIP,'As grown, channel walls Ra 0.05','UV-LIGA, two levels',grp='carriage',color='#6d5a45')
 zb=layer(6)
-add(320,'trunk','Trunk',[(BARK.difference(piv).difference(unary_union([C(.20,*s) for s in SCR0])),zb,zb+.14),(BARK,zb+.14,zb+.32)],AU5,'Hand engraved twisting bark, relief up to 0.15, bright cut edges','CNC mill, tap from the back, hand engrave',grp='carriage',color='#b8784c',note='Two blind holes S0.4 from the back, 0.25 deep. Two pivot holes 0.128, 0.13 deep.')
+add(320,'trunk','Trunk',[(BARK.difference(piv).difference(unary_union([C(.20,*s) for s in SCR0])),zb,zb+.14),(BARK,zb+.14,zb+.32)],AU5,'Carved bark, relief up to 0.17, polished along the lines','CNC mill to the STL file, tap from the back, finish by hand along the bark',grp='carriage',color='#b8784c',note='Two blind holes S0.4 from the back, 0.25 deep. Two pivot holes 0.128, 0.13 deep.')
 add(321,'carriage_screw','Carriage screw S0.4',[(unary_union([C(.33,*s) for s in SCR0]),.85,1.0),(unary_union([C(.195,*s) for s in SCR0]),1.0,round(zb-.02,3)),(unary_union([C(.195,*s) for s in SCR0]),round(zb-.02,3),round(zb+.22,3))],ST,'Hardened 500 HV, polished','Turn, thread S0.4',qty=2,grp='carriage',color='#c3c8cf')
 # ---- pinion arbors
 def D(g,r=.12): # flat bore
@@ -107,23 +115,10 @@ WG='White gold 18k (Pd 13%)'
 HH_=rotate(handp(10.2,.95,2.2,.36,.85,.243),180,origin=(0,0)); MH_=handp(15.0,.75,2.2,.28,.62,.145)
 add(501,'hour_hand','Hour hand',[(ring(.243,.50),3.38,3.44),(HH_,3.44,3.54)],WG,'Satin face, polished edges','CNC mill or wire EDM, broach, finish',grp='hour',color='#eceeef',note='The collar under the hub gives the press fit 0.16 of length.')
 add(502,'minute_hand','Minute hand',[(ring(.145,.40),3.60,3.66),(MH_,3.66,3.76)],WG,'Satin face, polished edges','CNC mill or wire EDM, broach, finish',grp='minute',color='#eceeef',note='The collar under the hub gives the press fit 0.16 of length.')
-LET=lambda: None
-from matplotlib.textpath import TextPath; from matplotlib.font_manager import FontProperties
-def glyph(ch,h):
-    tp=TextPath((0,0),ch,size=10,prop=FontProperties(family='DejaVu Serif')); g=Polygon()
-    for q in tp.to_polygons(): g=g.symmetric_difference(Polygon(q).buffer(0))
-    cap=TextPath((0,0),'D',size=10,prop=FontProperties(family='DejaVu Serif')).get_extents().height; k=h/cap
-    x0,_,x1,_=g.bounds; return translate(scale(g,k,k,origin=(0,0)),-(x0+x1)/2*k,0),(x1-x0)*k
-MOT=[]
-def arc(txt,base,top):      # centered on 12 (top) or 6; letters always upright to the wearer
-    gl=[glyph(c,.72) if c!=' ' else (None,.45) for c in txt]; gap=.24; x=-(sum(w for _,w in gl)+gap*(len(gl)-1))/2
-    for g,w in gl:
-        if g is not None: MOT.append(rotate(translate(g,0,base),(-1 if top else 1)*math.degrees((x+w/2)/16.85),origin=(0,0)))
-        x+=w+gap
-arc('L\u2019DOR V\u2019DOR',-17.19,False)      # bottom only, the top stays blank
-MOT=unary_union(MOT)
-add(207,'base_ring','Base ring',[(ring(16.3,17.55).difference(sc(.50)),3.25,3.45),(ring(16.3,17.55),3.45,3.46),(ring(16.3,17.55).difference(MOT.buffer(.004)),3.46,3.58)],'Sterling silver 925',BLACK+'; letter pockets 0.12 deep','Turn, engrave or laser',color='#35373d')
-add(208,'motto','Lettering inlay',[(MOT,3.46,3.58)],'Yellow gold 18k 2N','Flush with ring, polished','Laser cut, press and laser-weld from the front',color='#ecc052')
+# lettering on the ring: own outlines, cut in relief on the ring itself (lettering.py has the exact facets)
+import lettering; MOT=lettering.letters()
+add(207,'base_ring','Base ring with lettering',[(ring(16.3,17.55).difference(sc(.50)),3.25,3.45),(ring(16.3,17.55),3.45,3.58)],'Yellow gold 18k 2N','Black rhodium, matt; letter facets bare gold, polished','Turn; mill the ground around the letters; plate black; cut the letter facets with a diamond',color='#35373d',note='One piece with the letters: see sheet 208.')
+add(208,'motto','Lettering relief, cut on part 207',[(MOT,3.58,3.592),(MOT.buffer(-.012),3.592,3.624)],'Yellow gold 18k 2N','Facets bare gold, polished, no black left on them','Same piece as 207, not a separate part. Diamond cutter, 126.9 degrees included',color='#ecc052',note='Two flat facets on every stroke, 26.6 degrees from the ring, meeting in a ridge along the middle. Height of the ridge = 0.012 + half the distance to the nearest edge, 0.044 at most.')
 # ---- base movement (bought): published size 30.00 x 2.60 mm. Rim height, stem height and hand fits are PROVISIONAL until Vaucher's drawing is here. The visible model is movement_model.py
 RIM=-1.85; CY=-1.20
 add(1,'movement','Base movement, Vaucher VMF 5501, no date',[(C(15.0,q=60),RIM,0),(C(14.75,q=60),-2.60,RIM),(ring(.45,.74),0,.35),(C(.445),0,.65)],'Bought','Bridges and rotor engraved','Bought; see engraving sheet',grp='base',color='#7d818a')

@@ -1,4 +1,4 @@
-// The words and lists on the page. Figures come from the specification, revision I.
+// The words and lists on the page. Figures come from the specification, revision J.
 
 // What the tree is set upon, in place before the first step.
 export const GROUND = ['movement', 'plate', 'drive', 'cam', 'bridge', 'slide', 'roller'];
@@ -17,8 +17,8 @@ export const PHOTOS = [
 ];
 
 export const BUNDLES = [
-  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 22 MB', 'ldor-vdor-parts.zip'],
-  ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 9 MB', 'ldor-vdor-specification.pdf'],
+  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 43 MB', 'ldor-vdor-parts.zip'],
+  ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 11 MB', 'ldor-vdor-specification.pdf'],
 ];
 
 export const LICENCE = 'The design is free to use, change, make and sell under CERN-OHL-P 2.0, and the site code under MIT, both without warranty. The Vaucher movement is not included.';

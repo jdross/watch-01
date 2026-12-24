@@ -9,7 +9,7 @@ import { compactPrimitive, meshopt, prune, weld } from '@gltf-transform/function
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const [src, out] = process.argv.slice(2);
-const list = JSON.parse(fs.readFileSync(`${src}/watch.json`));
+const list = JSON.parse(fs.readFileSync(`${src}/watch.json`)); for (const m of list) if (m.mat === 'skyC') m.mat = 'sky';
 const file = fs.readFileSync(`${src}/watch.bin`);
 const bin = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
 
@@ -22,6 +22,8 @@ const COLOR = {
   rhodb: [.74, .75, .77, .3], dksteel: [.27, .28, .31, .24], ink: [.006, .006, .007, .6, 0], rubber: [.02, .02, .02, .6, 0],
   enggold: [.88, .47, .29, .15], rotgold: [.86, .46, .285, .22],
   engraved: [.55, .55, .55, .3], engravedrotor: [.6, .32, .2, .25], perlage: [.23, .23, .245, .33],
+  sky: [.1, .07, .05, .34], sund: [.95, .6, .3, .2], sunr: [.95, .62, .33, .22], moon: [.82, .83, .85, .22], starm: [.85, .86, .88, .25],
+  hillfar: [.06, .06, .066, .42], hillnear: [.036, .036, .041, .46],
   ruby: [.55, .01, .05, .08, 0], sapphire: [1, 1, 1, .04, 0], smoked: [.8, .82, .85, .04, 0],
 };
 
@@ -32,8 +34,9 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 // Drops triangles only where neither the shape nor the shading changes visibly.
 function lighten(doc) {
   for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
+    const bark = /^(trunk|roots)_/.test(mesh.getName());     // its grain needs more
     const pos = p.getAttribute('POSITION').getArray(), nor = p.getAttribute('NORMAL').getArray(), ix = new Uint32Array(p.getIndices().getArray());
-    const [keep] = MeshoptSimplifier.simplifyWithAttributes(ix, pos, 3, nor, 3, [1, 1, 1], null, Math.ceil(ix.length * .3 / 3) * 3, .006, ['ErrorAbsolute']);
+    const [keep] = MeshoptSimplifier.simplifyWithAttributes(ix, pos, 3, nor, 3, [1, 1, 1], null, Math.ceil(ix.length * (bark ? .1 : .3) / 3) * 3, bark ? .0025 : .006, ['ErrorAbsolute']);
     p.getIndices().setArray(keep); compactPrimitive(p);
   }
 }

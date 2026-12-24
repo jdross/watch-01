@@ -61,7 +61,8 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     for (d,h),c in sorted(circles(L).items(),key=lambda t:-t[0][0])[:9]:
         c=sorted(c); rows.append(f"{'Hole' if h else 'Outside'} Ø{d:.3f}"+(f' x{len(c)}' if len(c)>1 else '')+'  at '+', '.join(f'({u:g}, {v:g})' for u,v in c[:4])+(' ...' if len(c)>4 else ''))
     fig.text(170/297,y/210,'Round features (x, y from the hand axis)',fontsize=7,weight='bold'); 
-    for r in rows: y-=3.7; fig.text(170/297,y/210,r[:92],fontsize=6.2)
+    for r in rows:
+        for i,l in enumerate(textwrap.wrap(r,52,subsequent_indent='      ')): y-=3.7 if i==0 else 3.0; fig.text(170/297,y/210,l,fontsize=6.2)
     # tolerances
     y=184; fig.text(224/297,189/210,'Critical dimensions',fontsize=7,weight='bold')
     for f,v,w in TOL.get(name.replace('_right','') if name[:5]!='bough' else name,[]) or [('All','general tolerances','')]:
@@ -74,13 +75,16 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     def t(x,y,s_,**k): fig.text(x/297,y/210,s_,**{'fontsize':7,**k})
     t(12,24.5,f"{no}  {p['title'].replace(', right','') if name=='arbor' else p['title']}",fontsize=12,weight='bold'); t(12,19,f"Quantity per watch: {qty}"); 
     t(12,14.5,'Material: '+p['mat']); t(12,10,'材料: '+m,fontproperties=zh,fontsize=7.5)
-    for i,l in enumerate(textwrap.wrap('Finish: '+p['fin'],62)[:2]): t(105,24.5-3.6*i,l)
-    for i,l in enumerate(textwrap.wrap('Process: '+p['proc'],62)[:2]): t(105,16.5-3.6*i,l)
+    a_=textwrap.wrap('Finish: '+p['fin'],70); b_=textwrap.wrap('Process: '+p['proc'],70); assert len(a_)+len(b_)<=6,(name,len(a_),len(b_))
+    q_=3.6 if len(a_)<3 and len(b_)<3 else 2.5
+    for i,l in enumerate(a_): t(105,24.8-q_*i,l,fontsize=6.6)
+    y_=24.8-q_*len(a_)-.6 if q_<3 else 16.8
+    for i,l in enumerate(b_): t(105,y_-q_*i,l,fontsize=6.6)
     dx=f'dxf/{no}_{name}.dxf' if name not in ('case','bezel','case_back') else 'STEP file rules; case figure in section 9'
-    t(105,8.6,f'Profile: {dx}    Solid: step/{no}_{name}.step')
-    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Vaucher version, revision I, provisional. 2026-12-24'); t(200,8.6,f'Sheet {sheetno} of {total}')
+    t(105,8.6,f'Profile: {dx}    '+({206:'Carved face: stl/206_roots_relief.stl',320:'Carved face: stl/320_trunk_relief.stl',208:'Facets: stl/208_letters_relief.stl'}.get(no) or f'Solid: step/{no}_{name}.step'))
+    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Vaucher version, revision J, provisional. 2026-12-24'); t(200,8.6,f'Sheet {sheetno} of {total}')
     if p['note']:
-        t(12,52,'Note: '+p['note'])
+        [t(12,52-3.4*i,l) for i,l in enumerate(textwrap.wrap('Note: '+p['note'],190))]
     pdf.savefig(fig); plt.close(fig)
 def listing():
     o=[]

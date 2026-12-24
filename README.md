@@ -13,7 +13,7 @@ It is a static page. From this folder:
 then open http://localhost:8000. The page loads `js/site.min.js`, which is built from the other files in `js/` and `vendor/`: after changing those, run `npm i esbuild && node tools/build.mjs`. 
 ## Host it at fortheboys.com/ldor-vdor
 
-Put `index.html`, `assets/`, `css/`, `js/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 110 MB, most of it `design/`. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
+Put `index.html`, `assets/`, `css/`, `js/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 130 MB, most of it `design/`. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
 
 The page works at `/ldor-vdor` and `/ldor-vdor/`. Adding `<base href="/ldor-vdor/">` after the `<meta charset>` line makes the first a little faster. All its links are relative; only the canonical link, the link preview and the share button hold the full address, near the top of `index.html`.
 
@@ -23,9 +23,9 @@ The page works at `/ldor-vdor` and `/ldor-vdor/`. Adding `<base href="/ldor-vdor
 |---|---|
 | `index.html`, `css/`, `js/` | The page. `js/content.js` holds most of the words, `js/motion.js` the kinematics, `js/viewer.js` the renderer |
 | `assets/` | 3D model (`model/`), film, pictures, fonts, part catalogue |
-| `design/ldor-vdor-specification.pdf` | Specification, 75 pages with 58 drawing sheets |
+| `design/ldor-vdor-specification.pdf` | Specification, 83 pages with 63 drawing sheets |
 | `design/ldor-vdor-parts-list.xlsx` | Parts, materials, processes, finishes |
-| `design/ldor-vdor-parts.zip` | Every part file in one zip: STEP with the assembly, DXF, STL for a model at six times size, the parts list, the source and the license |
+| `design/ldor-vdor-parts.zip` | Every part file in one zip: STEP with the assembly, DXF, STL of the carved faces, STL for a model at six times size, the parts list, the source and the license |
 | `design/step/`, `design/dxf/` | The same part files, one by one |
 | `design/source/` | Python for the geometry, checks, drawings and renders |
 | `tools/` | Scripts that prepare the web model, the part catalogue and the open STEP assembly |

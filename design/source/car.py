@@ -34,23 +34,12 @@ def collar(a,m):
     s=math.degrees(math.asin(max(-1,min(1,(-1.6-a['y0'])/a['Rm'])))); r=a['Rm']; e=s+(26 if r<6.5 else 24 if r<8 else 19 if r<10 else 16 if r<12 else 13 if r<20 else 8 if r<30 else 4)
     q=[(*P(a,a['Rm'],d),1.35+(.62-1.35)*t) for t,d in zip(np.linspace(0,1,16),np.linspace(s-10,e,16))]
     return [(m*x,y,w) for x,y,w in q]
-COL=[collar(a,m) for a in A[::-1] for m in(1,-1)]
-def braid(y0,y1,w0,w1,ph,n=6):
-    L=[]
-    for i in range(n):
-        an=ph+i*2*math.pi/n; q=[]; z=0
-        for j in range(27):
-            t=j/26; y=y0+(y1-y0)*t; w=w0+(w1-w0)*t**.8; u=an+(y+9)*.2; q.append((math.sin(u)*w*.36,y,w*.42)); z+=math.cos(u)
-        L.append((z,q))
-    return [q for _,q in sorted(L,key=lambda v:v[0])]
-STR=braid(-7.35,-.75,3.77,3.46,0.2)
-BARK=unary_union([SIL]+[limb(q) for q in COL]).difference(postslot)
-BARK=BARK.buffer(-.06).buffer(.12).buffer(-.06).difference(postslot)
+import bark; TRS=bark.setup(A,P); RTS=bark.rootset(D['roots'],TRS)      # strands of trunk and roots, see bark.py
+BARK=bark.trunk_outline(SIL,TRS,postslot)
 ear=lambda x:-8.7-.022*x*x
 ROUT=16.7
 EARTH=Polygon([(x,ear(x)) for x in np.linspace(-17.4,17.4,60)]+[(17.4,-18),(-17.4,-18)]).intersection(Point(0,0).buffer(17.3,quad_segs=48))
-ROOTL=[fine(q) for q in D['roots']]+[[v for v in fine(q) if v[1]<-8.3] for q in D['strands']]+[[v for v in q if v[1]<-7.95] for q in braid(-11.5,-7.95,4.6,3.7,0)]
-ROOTS=unary_union([limb(q) for q in ROOTL]).buffer(.05).buffer(-.05).intersection(Point(0,0).buffer(16.25,quad_segs=48))
+ROOTS=bark.root_outline(RTS)
 if __name__=='__main__':
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     for k in range(6): W=walls(k); print(k,[(round(q.area,2),[round(v,2) for v in q.bounds]) for q in W])
@@ -74,10 +63,9 @@ if __name__=='__main__':
                 S=T[a['k']][m]; z=2+a['k']*.1
                 for f in S['foliage']: fill(x,move(f,a,m,u),'#ecc052','#7d5d16',z=z)
                 fill(x,move(S['body'],a,m,u),'#b8784c','#5f3820',z=z+.05)
-        for q in COL: lim(x,q,u,4)
-        for q in STR: lim(x,q,u,4.1)
+        for q in TRS: lim(x,q['q'],u,4)
         fill(x,EARTH.intersection(Point(0,0).buffer(16.3)),'#2f3138',z=5)
-        for q in ROOTL: fill(x,limb(q).intersection(ROOTS),'#b8784c','#5f3820',.5,5.1)
+        for q in RTS: fill(x,limb(q['q']).intersection(ROOTS),'#b8784c','#5f3820',.5,5.1)
         fill(x,Point(0,0).buffer(.85),'#d5d8dc',z=7)
         x.set_xlim(-18,18);x.set_ylim(-18,18);x.set_aspect('equal');x.axis('off');x.set_title(f'{h%24:02d}:00')
     plt.subplots_adjust(0,0,1,.95,.02,.05); plt.savefig('/tmp/m.png',dpi=80)

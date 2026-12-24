@@ -23,7 +23,7 @@ def section(axis,at,lo,hi,fn,title,labels,asp,size):
     f.tight_layout(); f.savefig(fn,dpi=200); plt.close(f)
 section('y',0.0,-20.5,20.5,'out/sec_full.png','Section through the hand axis, across the watch. Heights drawn 1.6 times larger.',[],1.6,(10,4.6))
 section('y',-2.6,-3.2,3.2,'out/sec_mech.png','Section through the two pinion arbors, y = -2.600. True proportions.',
- [('trunk',(0,2.93),(-3.1,3.7)),('guide 5 with bough pair 5',(-.4,2.64),(-3.1,3.35)),('guide 0 with center shoot',(-.6,1.36),(-3.1,.62)),('slide wing',(-2.2,.9),(-3.1,.2)),('cam wheel',(1.8,.7),(2.3,.15)),('arbor',(1.415,2.8),(2.3,3.6)),('pinion 6, 15 teeth',(1.85,2.66),(2.3,3.25)),('pinion 0 on the rack',(1.55,1.1),(2.35,.45))],1,(10,6.9))
+ [('trunk',(0,2.93),(-3.1,3.7)),('guide 5 with bough pair 5',(-.4,2.64),(-3.1,3.35)),('guide 0 with center shoot',(-.6,1.36),(-3.1,.62)),('slide wing',(-2.2,.9),(-3.1,.2)),('24-hour wheel',(1.8,.7),(2.3,.15)),('arbor',(1.415,2.8),(2.3,3.6)),('pinion 6, 15 teeth',(1.85,2.66),(2.3,3.25)),('pinion 0 on the rack',(1.55,1.1),(2.35,.45))],1,(10,6.9))
 BAR=(21.70,-1.90)
 def case_fig():
     import casegeo as CG

@@ -93,6 +93,8 @@ def relief(name,limbs,mask,base,zfun,m,res,groove=.018):
     # keep the mesh from hanging outside the plate
     used=np.unique(F); mp=np.full(gx.size,-1); mp[used]=np.arange(len(used)); V=np.c_[gx.ravel(),gy.ravel(),(base+Z).ravel()][used]
     return raw(name,V,mp[F],m,80)
+def relief2(name,S,mask,z0,zb,m,res=.019,seed=4):
+    V,F=bark.solid(S,mask,z0,zb,res,seed); u=np.unique(F); mp=np.full(len(V),-1); mp[u]=np.arange(len(u)); return raw(name,V[u],mp[F],m,62)
 def leafmesh(name,leaves,z,m):
     """each leaf: bevelled edge, faces sloping to an engraved midrib"""
     V=[];F=[]
@@ -109,16 +111,16 @@ def leafmesh(name,leaves,z,m):
             for e in range(k):
                 f=(e+1)%k; F+=[(o+e,o+f,o+k+f,o+k+e),(o+k+e,o+k+f,o+2*k+f,o+2*k+e)]
     return raw(name,V,F,m,24)
-SKIP={'case','crystal','bezel','back_crystal','back_gasket','movement_holder','casing_clamp','casing_clamp_screw','holder_screw','back_screw'}
+SKIP={'cam_wheel','tree_bridge','sun','moon','stars','support_low','support_high',   # sky_add.py makes these
+      'case','crystal','bezel','back_crystal','back_gasket','movement_holder','casing_clamp','casing_clamp_screw','holder_screw','back_screw'}
 for p in PARTS:
     n=p['name']
     if n in SKIP: continue
     M_=mfor(p)
     if n=='trunk':
-        zb=p['layers'][0][1]; reg(ext(n,BARK,zb,zb+.14,M_,.03),n,'carriage')
-        reg(relief('trunk_relief',COL+STR,BARK,zb+.14,lambda i,N:(.0+(.003*i if i<len(COL) else .035+.007*(i-len(COL))),.075 if i<len(COL) else .10),M_,.034),n,'carriage'); continue
+        zb=p['layers'][0][1]; reg(relief2('trunk_relief',TRS,BARK,zb,zb+.14,M_),n,'carriage'); continue
     if n=='roots':
-        _g,_a,_b=p['layers'][0]; reg(ext(n,_g,_a,_b,EAR,.01),n,'fixed'); reg(ext(n,ROOTS,3.17,3.22,M_,.02),n,'fixed'); reg(relief('roots_relief',ROOTL,ROOTS,3.22,lambda i,N:(.002*(i%7)+(.02 if i>=N-6 else 0),.095),M_,.05),n,'fixed'); continue
+        _g,_a,_b=p['layers'][0]; reg(ext(n,_g,_a,_b,EAR,.01),n,'fixed'); reg(relief2('roots_relief',RTS,ROOTS,3.17,3.21,M_),n,'fixed'); continue
     if n=='movement':
         import mm
         MM=dict(plate=RHOD,bridges=RHB,wheels=CUB,balance=CUB,steel=STL,chatons=ENGG,jewels=RUBY,rotor=ROTG,hub=STL)
@@ -144,6 +146,9 @@ for p in PARTS:
         o.data.materials.clear(); o.data.materials.append(CASEP); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); o.data.set_sharp_from_angle(angle=math.radians(25)); reg(o,n,'fixed')
         pass
         continue
+    if n=='motto':
+        import lettering; T3,_=lettering.relief(lettering.letters(),s=.012); v=np.round(T3.reshape(-1,3),6); u_,ix_=np.unique(v,axis=0,return_inverse=True); f_=ix_.reshape(-1,3); f_=f_[(f_[:,0]!=f_[:,1])&(f_[:,1]!=f_[:,2])&(f_[:,2]!=f_[:,0])]
+        reg(raw('letters',u_,f_,YG,24),n,'fixed'); continue
     small=n.startswith(('pinion','arbor')) ; big=n in('module_plate','tree_bridge','movement_holder','spacer_ring')
     for i,(g,a,b) in enumerate(p['layers']):
         if n=='base_ring' and i==0: pass
