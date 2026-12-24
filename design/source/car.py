@@ -11,7 +11,7 @@ def fine(Pn,n=5):
             t=k/n; o.append([.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t**3) for j in range(3)])
     return o+[Pn[-1]]
 mir=lambda g:scale(g,-1,1,origin=(0,0))
-SIL=Polygon([(-1.72,-.45),(-2.12,-1.7),(-2.12,-3.5),(-1.9,-5),(-1.95,-7.35),(1.95,-7.35),(1.9,-5),(2.12,-3.5),(2.12,-1.7),(1.72,-.45)])
+SIL=Polygon([(-1.72,-.45),(-2.12,-1.7),(-2.12,-3.5),(-1.9,-5),(-1.95,-7.35),(1.95,-7.35),(1.9,-5),(2.12,-3.5),(2.12,-1.7),(1.72,-.45)]); SIL=scale(SIL,2.22/2.12,1,origin=(0,0))
 SCR=[(0,-1.05),(0,-6.6)]; ZR=-3.0; RR=.30
 def sector(a,r0,r1,d0,d1,m):
     n=max(8,int((d1-d0)*a['Ro']/8)); dd=np.linspace(d0,d1,n)
@@ -19,7 +19,7 @@ def sector(a,r0,r1,d0,d1,m):
 postslot=LineString([(0,0),(0,6)]).buffer(.42)
 def walls(k):
     if k==0:
-        ch=box(.40,-9.5,XP-ZA*M/2+M+G_CH,.5); ch=ch.union(mir(ch)); arb=unary_union([Point(m*XP,YP).buffer(.42) for m in(1,-1)]); g=SIL.difference(ch).difference(arb)
+        ch=box(.40,-9.5,XP-ZA*M/2+M+G_CH,.5); ch=ch.union(mir(ch)); arb=unary_union([Point(m*XP,YP).buffer(ZA*M/2+M+.06) for m in(1,-1)]); g=SIL.difference(ch).difference(arb)
     else:
         a=next(a for a in A if a['k']==k); g=SIL
         for m in (1,-1):
@@ -43,7 +43,7 @@ def braid(y0,y1,w0,w1,ph,n=6):
             t=j/26; y=y0+(y1-y0)*t; w=w0+(w1-w0)*t**.8; u=an+(y+9)*.2; q.append((math.sin(u)*w*.36,y,w*.42)); z+=math.cos(u)
         L.append((z,q))
     return [q for _,q in sorted(L,key=lambda v:v[0])]
-STR=braid(-7.35,-.75,3.6,3.3,0.2)
+STR=braid(-7.35,-.75,3.77,3.46,0.2)
 BARK=unary_union([SIL]+[limb(q) for q in COL]).difference(postslot)
 BARK=BARK.buffer(-.06).buffer(.12).buffer(-.06).difference(postslot)
 ear=lambda x:-8.7-.022*x*x
@@ -53,7 +53,7 @@ ROOTL=[fine(q) for q in D['roots']]+[[v for v in fine(q) if v[1]<-8.3] for q in 
 ROOTS=unary_union([limb(q) for q in ROOTL]).buffer(.05).buffer(-.05).intersection(Point(0,0).buffer(16.25,quad_segs=48))
 if __name__=='__main__':
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    for k in range(8): W=walls(k); print(k,[(round(q.area,2),[round(v,2) for v in q.bounds]) for q in W])
+    for k in range(6): W=walls(k); print(k,[(round(q.area,2),[round(v,2) for v in q.bounds]) for q in W])
     print(ROOTS.geom_type,EARTH.geom_type,BARK.geom_type)
     fig,ax=plt.subplots(2,4,figsize=(20,10.4),facecolor='#d1986d')
     def fill(x,g,c,e='k',lw=.3,z=1):

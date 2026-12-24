@@ -16,7 +16,7 @@ T_=[]
 for h in (18,15,12,8.5,6,2+24,23.5):
     y=-u(h); L=[('hour_bell','reduction_wheel',rot((0,0),1.12)),('reduction_wheel','cam_wheel',rot((0,2.8),1.2)),('slide','cam_roller_pin',lambda g,s:translate(g,0,s)),('cam_roller','cam_wheel',lambda g,s:translate(g,0,s))]
     for m,n in((1,'right'),(-1,'left')):
-        c=(m*XP,YP+y); L+=[(f'pinion_0_{n}','tree_bridge',rot(c,.3)),('shoot',f'pinion_1_{n}',lambda g,s:translate(g,0,s))]+[(f'pinion_{i}_{n}',f'arbor_{n}',rot(c,.1)) for i in range(9)]
+        c=(m*XP,YP+y); L+=[(f'pinion_0_{n}','tree_bridge',rot(c,ZA*M/2)),('shoot',f'pinion_1_{n}',lambda g,s:translate(g,0,s))]+[(f'pinion_{i}_{n}',f'arbor_{n}',rot(c,.1)) for i in range(7)]
         for a in A: L.append((f"bough_{a['k']}_{n}",f"pinion_{a['k']+1}_{n}",rot((m*a['Xc'],a['y0']+y),a['Rp'])))
     for d,D,f in L:
         o=[]

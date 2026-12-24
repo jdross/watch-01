@@ -11,7 +11,7 @@ def add(no,name,title,layers,mat,fin,proc,qty=1,grp='fixed',tol=None,note='',col
     for g,z0,z1 in layers:
         g=g.buffer(0); assert not g.is_empty,(name,z0); L.append((g,round(z0,3),round(z1,3)))
     PARTS.append(dict(no=no,name=name,title=title,layers=L,mat=mat,fin=fin,proc=proc,qty=qty,grp=grp,tol=tol or [],note=note,color=color))
-NIP='Nickel-phosphorus NiP12 (UV-LIGA)'; TI='Titanium Ti-6Al-4V (grade 5), sheet 0.12'; ST='Steel 1.4197 (20AP equivalent)'; CU='Copper-beryllium CuBe2, hardened'; BR='Brass CuZn39Pb3 (CW614N)'; SS='Stainless steel 316L'; AU5='Rose gold 18k 5N'
+NIP='Nickel-phosphorus NiP12 (UV-LIGA)'; TI='Titanium Ti-6Al-4V (grade 5), sheet 0.18'; ST='Steel 1.4197 (20AP equivalent)'; CU='Copper-beryllium CuBe2, hardened'; BR='Brass CuZn39Pb3 (CW614N)'; SS='Stainless steel 316L'; AU5='Rose gold 18k 5N'
 BLACK='Black rhodium or black DLC, matt'; RG='PVD rose gold 5N, 0.5 to 1.0 um; leaf faces yellow gold 2N'
 # ---- drive
 add(101,'minute_arbor','Minute arbor',[(ring(.45,.65),.38,.65),(C(.65),.65,.80),(C(.15),.80,3.77)],ST,'Hardened 600 to 650 HV, polished','Turn, harden, polish',grp='minute',color='#c3c8cf')
@@ -47,7 +47,7 @@ FEET=[(11.60,3.78),(-11.60,-3.78)]; ft=lambda r:unary_union([C(r,*f) for f in FE
 add(201,'module_plate','Module plate',[(plate.difference(C(1.05)).difference(C(.8,*TB)).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),0,.10),(plate.difference(pocket).difference(sc(.25)).difference(pn).difference(HS(.32)).difference(ft(.25)),.10,.33),(plate.difference(pocket).difference(sc(.25)).difference(pn),.33,.45)],BR,BLACK,'CNC mill',color='#3a3d44')
 add(211,'module_foot','Module foot',[(ft(.372),-1.75,0),(ft(.248),0,.32)],ST,'Hardened 500 HV','Turn; press into the module plate and laser-weld',qty=2,color='#c3c8cf',note='Takes the place of a dial foot. The two dial-foot screws of the movement clamp it.')
 XR=XP+M*ZA/2
-SLOT=box(-XR-.10,-13.3,XR+.10,-1.62); REC=box(-2.42,-13.3,2.42,-1.62)
+SLOT=box(-XR-M-.04,-13.3,XR+M+.04,-1.62); REC=box(-2.42,-13.3,2.42,-1.62)
 rack=rack_teeth(XR,YP-LIFT-.75,YP+.75,out=False)     # teeth that point inward from the slot edge
 arms=unary_union([ring(15.95,17.4),C(1.62),box(-3.15,-13.9,3.15,-1.3)]+[LineString([(0,0),pol(3.2,a),pol(9.5,a+s),pol(16.6,a+1.6*s)]).buffer(w,join_style=1) for a,s,w in ((38,8,.5),(142,-8,.5),(76,-6,.42),(104,6,.42),(8,-6,.45),(172,6,.45))]+[LineString([(m*2.6,-12.8),pol(16.6,-90+m*28)]).buffer(.5) for m in(1,-1)]+[box(-1,-16.5,1,-13)]).buffer(.35).buffer(-.35)
 land=SLOT.difference(rack)
@@ -67,13 +67,13 @@ sh=unary_union([C(.205,*s) for s in SCR0]); hd=unary_union([C(.35,*s) for s in S
 add(301,'slide','Slide',[(WING.difference(hd).difference(piv).difference(rol),.84,.96),(BBODY.difference(hd).difference(rol),.96,1.0),(BBODY.difference(sh).difference(rol),1.0,1.18),(BBODY.difference(sh),1.18,1.24)],CU,'Sliding faces polished, Ra 0.1','CNC mill, wire EDM',grp='carriage',color='#8d7a4e')
 add(302,'cam_roller_pin','Roller pin',[(C(.20,0,ZR),.59+.02,.625),(C(.12,0,ZR),.625,.82),(C(.14,0,ZR),.82,1.18)],ST,'Hardened 700 HV, polished','Turn, harden, press into slide',grp='carriage',color='#c3c8cf')
 add(303,'cam_roller','Cam roller',[(ring(.125,RR,0,ZR),.64,.79)],'Synthetic ruby','Polished, Ra 0.05','Bought or ground to size',grp='carriage',color='#d0214f')
-for k in range(8):
+for k in range(6):
     z=layer(k); fl=FLOORP.difference(sh)
     W=unary_union([w.difference(sh) for w in walls(k)])
     add(310+k,f'guide_{k}',f'Guide plate {k}',[(fl,z,z+FLOOR),(W,z+FLOOR,z+PITCH)],NIP,'As grown, channel walls Ra 0.05','UV-LIGA, two levels',grp='carriage',color='#6d5a45')
-zb=layer(8)
+zb=layer(6)
 add(320,'trunk','Trunk',[(BARK.difference(piv).difference(unary_union([C(.20,*s) for s in SCR0])),zb,zb+.14),(BARK,zb+.14,zb+.32)],AU5,'Hand engraved twisting bark, relief up to 0.15, bright cut edges','CNC mill, tap from the back, hand engrave',grp='carriage',color='#b8784c',note='Two blind holes S0.4 from the back, 0.25 deep. Two pivot holes 0.128, 0.13 deep.')
-add(321,'carriage_screw','Carriage screw S0.4',[(unary_union([C(.33,*s) for s in SCR0]),.85,1.0),(unary_union([C(.195,*s) for s in SCR0]),1.0,2.74),(unary_union([C(.195,*s) for s in SCR0]),2.74,2.98)],ST,'Hardened 500 HV, polished','Turn, thread S0.4',qty=2,grp='carriage',color='#c3c8cf')
+add(321,'carriage_screw','Carriage screw S0.4',[(unary_union([C(.33,*s) for s in SCR0]),.85,1.0),(unary_union([C(.195,*s) for s in SCR0]),1.0,round(zb-.02,3)),(unary_union([C(.195,*s) for s in SCR0]),round(zb-.02,3),round(zb+.22,3))],ST,'Hardened 500 HV, polished','Turn, thread S0.4',qty=2,grp='carriage',color='#c3c8cf')
 # ---- pinion arbors
 def D(g,r=.12): # flat bore
     return g.difference(C(r).difference(box(-1,.07,1,1)))
@@ -81,18 +81,22 @@ Dsh=C(.118).difference(box(-1,.068,1,1))
 for m,nm in ((1,'right'),(-1,'left')):
     f=(lambda g:translate(g,XP,YP)) if m>0 else (lambda g:mir(translate(g,XP,YP)))
     add(330 if m>0 else 331,f'arbor_{nm}',f'Pinion arbor, {nm}',[(f(C(.06)),.86,.98),(f(Dsh),.98,zb-.01),(f(C(.06)),zb-.01,zb+.12)],ST,'Hardened 650 HV, pivots burnished','Turn, mill flat, harden, burnish',grp=f'pinion{m}',color='#c3c8cf',note='Right and left are the same part, turned over at assembly.' )
-    lv=[(.98,1.22,10)]+[(layer(k)+ZS0,layer(k)+ZS0+TS,10 if k==0 else next(a['z'] for a in A if a['k']==k)) for k in range(8)]
+    lv=[(.98,1.22,ZA)]+[(layer(k)+ZS0,layer(k)+ZS0+TS,ZA if k==0 else next(a['z'] for a in A if a['k']==k)) for k in range(6)]
     for i,(z0,z1,n) in enumerate(lv):
         add(340+i,f'pinion_{i}_{nm}',f'Pinion {n} teeth',[(f(D(pinion(n))),z0,z1)],NIP,'As grown','UV-LIGA',grp=f'pinion{m}',qty=1,color='#b99a63')
 # ---- boughs
+# the stem of a bough is 0.18 thick; twigs and leaves are laser-thinned from the back to 0.12, so the faces stay level and the leaves weigh less
+def split(g,stem,z):
+    st=g.intersection(g.intersection(stem.buffer(.03)).buffer(-.02).buffer(.032));   # exact same edge as the full outline wherever the stem reaches it
+    st=max(getattr(st,'geoms',[st]),key=lambda q:q.area); return [(st,z,z+TS-TLEAF),(g,z+TS-TLEAF,z+TS)]
 SHR=box(.412,-3.3,XP-M*ZA/2+M-TRIM,3.2)     # toothed legs of the shoot: they reach past the pitch line, and slide on the center bar of guide 0
 sh0=T[0]['full'].union(SHR).union(mir(SHR)).difference(rack_cut_shoot()); sh0=max(getattr(sh0,'geoms',[sh0]),key=lambda q:q.area)
-add(400,'shoot','Center shoot',[(sh0,layer(0)+ZS0,layer(0)+ZS0+TS)],TI,RG,'Femtosecond laser, deburr, engrave veins 0.03, PVD',grp='shoot',color='#b8784c')
+add(400,'shoot','Center shoot',split(sh0,T[0]['body'].union(SHR).union(mir(SHR)),layer(0)+ZS0),TI,RG,'Femtosecond laser; thin twigs and leaves from the back by 0.06; deburr, engrave veins 0.03, PVD',grp='shoot',color='#b8784c')
 for a in A[::-1]:
     for m in (1,-1):
         g=T[a['k']][m]['full'].union(sector(a,a['Rp']-M+TRIM,a['Rr']+.03,a['tail'],a['slide_end'],m)).difference(ring_cut(a,m).intersection(sector(a,a['Rp']-.1,a['Rr']+.03,a['tail']-3,a['slide_end']-.3,m))); g=max(getattr(g,'geoms',[g]),key=lambda q:q.area); e=g.difference(g.buffer(-.03).buffer(.034)); e=unary_union([q for q in getattr(e,'geoms',[e]) if q.distance(sector(a,a['Rp']-.07,a['Rr'],a['tail']-3,a['slide_end']-1.2*360/a['N'],m))>.01] or [Point(99,99).buffer(.01)]); g=g.difference(e.buffer(.001)); g=max(getattr(g,'geoms',[g]),key=lambda q:q.area)
         g=Polygon(g.exterior,[h for h in g.interiors if Polygon(h).area>.05])
-        z=layer(a['k'])+ZS0; add(400+a['k']*2-(m>0),f"bough_{a['k']}_{'right' if m>0 else 'left'}",f"Bough {a['k']}, {'right' if m>0 else 'left'}",[(g,z,z+TS)],TI,RG,'Femtosecond laser, deburr, engrave veins 0.03, PVD',grp=('bough',a['k'],m),color='#b8784c')
+        z=layer(a['k'])+ZS0; add(400+a['k']*2-(m>0),f"bough_{a['k']}_{'right' if m>0 else 'left'}",f"Bough {a['k']}, {'right' if m>0 else 'left'}",split(g,T[a['k']][m]['body'].union(sector(a,a['Rp']-M-.02,a['Rr']+.05,a['tail']-1,a['slide_end']+1,m)),z),TI,RG,'Femtosecond laser; thin twigs and leaves from the back by 0.06; deburr, engrave veins 0.03, PVD',grp=('bough',a['k'],m),color='#b8784c')
 
 # ---- hands and dial furniture
 def handp(L,W,x0,neck,hub,bore):

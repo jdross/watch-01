@@ -9,7 +9,7 @@ import { pose, LAYERS, LAYER_OF } from './motion.js';
 
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
-const SIZE = 1158342; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const SIZE = 1157498; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {

@@ -1,4 +1,4 @@
-"""Rebuild the revision C watch in Blender with real materials. Units: 1 BU = 1 mm."""
+"""Rebuild the watch in Blender with real materials. Units: 1 BU = 1 mm."""
 import os,sys,pickle,math
 RENDER=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.dirname(RENDER); os.chdir(SRC); sys.path[1:1]=[RENDER,SRC]
 import numpy as np, bpy
@@ -161,7 +161,7 @@ for p in PARTS:
         reg(ext('groove_floor',edge.buffer(2*RR+.02).difference(edge),.595,.606,CAMW,.002),n,'cam')
 # leaves
 nl=0
-for k in range(8):
+for k in range(6):
     for m in ((0,) if k==0 else (1,-1)):
         S=T[0] if k==0 else T[k][m]; L=S['leaves']+[l for t,q in S['items'] for l in q] if k==0 else S['leafs']; nl+=len(L)
         full=S['full']; L=[l.intersection(full.buffer(.01)) for l in L]

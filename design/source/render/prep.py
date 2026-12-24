@@ -9,7 +9,7 @@ def cambasis(s):
     p=np.array(s['pos']);t=np.array(s['tgt'],float); f=t-p; d=np.linalg.norm(f); f/=d; el,az=R(s['el']),R(s['az'])
     up=np.array((-math.sin(az)*math.sin(el),math.cos(az)*math.sin(el),math.cos(el)))*(1 if el>=0 else -1); up=np.array(s['up'],float) if 'up' in s else up; x=np.cross(f,up); x/=np.linalg.norm(x); y=np.cross(x,f); return p,t,x,y,f,d
 BELOW={'case_back','back_crystal','back_screw','back_gasket','movement','movement_holder','holder_screw'}   # behind the module plate
-ABOVE={'crystal','crystal_gasket','hour_hand','minute_hand','base_ring','motto','roots','trunk','earth_plate','spacer_ring'}|{f'guide_{k}' for k in range(8)}|{f'pinion_{k}_{s}' for k in range(9) for s in('right','left')}|{f'bough_{k}_{s}' for k in range(8) for s in('right','left')}|{'shoot'}
+ABOVE={'crystal','crystal_gasket','hour_hand','minute_hand','base_ring','motto','roots','trunk','earth_plate','spacer_ring'}|{f'guide_{k}' for k in range(6)}|{f'pinion_{k}_{s}' for k in range(7) for s in('right','left')}|{f'bough_{k}_{s}' for k in range(6) for s in('right','left')}|{'shoot'}
 CULL={}
 def main(names):
     meta={}

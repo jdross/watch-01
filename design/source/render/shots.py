@@ -24,7 +24,7 @@ def pose(grp,h,mt=0,rot=0):
 U=[('back',['case_back','back_crystal','back_screw','back_gasket'],-42),('case',['case','crown'],-34),('mvb',['movement_'+k for k in mm_NMS]+['movement_holder','holder_screw','casing_clamp','casing_clamp_screw'],-20),
  ('drive',['hour_bell','minute_arbor'],-13),('plate',['module_plate','module_foot','locating_pin','reduction_wheel','reduction_stud'],-8.5),('cam',['cam_wheel'],-5),('bridge',['tree_bridge','center_tube'],1),
  ('slide',['slide','cam_roller','cam_roller_pin','carriage_screw','arbor_right','arbor_left','pinion_0_right','pinion_0_left'],7)]
-for k in range(8): U.append((f'b{k}',[f'guide_{k}',f'pinion_{k+1}_right',f'pinion_{k+1}_left']+(['shoot'] if k==0 else [f'bough_{k}_right',f'bough_{k}_left']),10+2.7*k))
+for k in range(6): U.append((f'b{k}',[f'guide_{k}',f'pinion_{k+1}_right',f'pinion_{k+1}_left']+(['shoot'] if k==0 else [f'bough_{k}_right',f'bough_{k}_left']),10+3.8*k))
 U+=[('trunk',['trunk'],32),('roots',['spacer_ring','earth_plate','roots','module_screw'],36),('ring',['base_ring','motto'],41),('hands',['hour_hand','minute_hand'],45),('bezel',['bezel','bezel_gasket'],48),('glass',['crystal','crystal_gasket'],54)]
 UOF={p:u for u,l,_ in U for p in l}; GAP={u:d for u,_,d in U}
 cl=lambda x:min(1.,max(0.,x)); ss=lambda x:(lambda x:x*x*(3-2*x))(cl(x)); s5=lambda x:(lambda x:x**3*(x*(6*x-15)+10))(cl(x))
@@ -53,7 +53,7 @@ def explode(t):
     return S(18+(t*.2),(0,0,mix((0,),(1.5,),e)[0]),146+112*e,8+34*e+t*3,76-52*e-t*.5,23.5,off=off,env=20*e,mt=t,rot=20+30*t)
 def edge(t):   # low along the side to the crown: the one-curve case
     e=ss(t/4.); return S(18.17,mix((3.,-6.,1.4),(14.5,-.8,.7),e),mix((126,),(82,),e)[0],16+58*e,24-15*e,mix((22,),(18.5,),e)[0],f=2,env=-30+60*e,mt=t,rot=20)
-BUILD=[(['mvb'],0.),(['drive','plate'],1.1),(['cam'],2.2),(['bridge'],3.3),(['slide'],4.4)]+[([f'b{k}'],5.5+.22*k) for k in range(8)]+[(['trunk'],8.0),(['roots'],8.9),(['ring'],9.8),(['hands'],10.6),(['case'],11.3),(['bezel','glass'],12.1),(['back'],12.4)]
+BUILD=[(['mvb'],0.),(['drive','plate'],1.1),(['cam'],2.2),(['bridge'],3.3),(['slide'],4.4)]+[([f'b{k}'],5.5+.22*k) for k in range(6)]+[(['trunk'],8.0),(['roots'],8.9),(['ring'],9.8),(['hands'],10.6),(['case'],11.3),(['bezel','glass'],12.1),(['back'],12.4)]
 FALL=.62
 def build(t):  # the module is built up, then goes into the case, the bezel screws on from the front
     off={};hide=set()
@@ -66,7 +66,7 @@ def build(t):  # the module is built up, then goes into the case, the bezel scre
 def mech(t):
     e=ss(t/8); return S(6+12*ss((t-.3)/7.2),mix((0,-1.6,1),(0,.6,1),e),mix((56,),(84,),ss((t-2.6)/4))[0],-12+22*e,mix((66,),(74,),e)[0],22,hide={'roots','ring','hands','glass','trunk'},env=-10+30*e,mt=t)
 def cam(t):
-    e=t/3.; return S(5.5+13*s5((t-.1)/2.9),(0,-.6,.6),58-6*e,24-20*e,60+6*e,22,hide={'roots','ring','hands','glass','bezel','trunk','bridge','case',*[f'b{k}' for k in range(8)],'arbor_right','arbor_left','pinion_0_right','pinion_0_left','slide','carriage_screw'},env=-30+50*e,mt=t)
+    e=t/3.; return S(5.5+13*s5((t-.1)/2.9),(0,-.6,.6),58-6*e,24-20*e,60+6*e,22,hide={'roots','ring','hands','glass','bezel','trunk','bridge','case',*[f'b{k}' for k in range(6)],'arbor_right','arbor_left','pinion_0_right','pinion_0_left','slide','carriage_screw'},env=-30+50*e,mt=t)
 def let2(t):
     e=t/2.1; return S(20.17,(-.35+.7*e,-14.9,3.4),50,5-10*e,74,16.5,f=6,env=25-50*e,mt=t)
 def end(t):

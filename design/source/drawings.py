@@ -40,12 +40,16 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     for i,(g,a,b) in enumerate(sorted(L,key=lambda t:t[2])): patch(ax,g,COL[min(i,5)],z=i+1)
     if name[:5]=='bough' or name=='shoot':
         for v in dxf.veins(name): ax.plot([v[0][0],v[1][0]],[v[0][1],v[1][1]],lw=.3,color='#7d5d16',zorder=9)
+        hid=L[0][0].boundary.difference(L[1][0].boundary.buffer(.004))      # where the thicker stem ends, on the back
+        for q in getattr(hid,'geoms',[hid]):
+            if q.length>.03: ax.plot(*q.xy,lw=.7,ls=(0,(3,1.5)),color='#1f4e79',zorder=9)
     if name=='case_back':     # engraved on the far face, so hidden lines
         for q in pickle.load(open('letters.pkl','rb'))['LETB'].geoms: ax.plot(*q.exterior.xy,lw=.4,ls='--',color='#1f1f1f',zorder=9)
     dim(ax,x0,x1,y1+4/s,f'{W:.3f}'); dim(ax,y0,y1,x0-4/s,f'{H:.3f}',True)
     if x0<0<x1: ax.plot([0,0],[y0-2/s,y1+2/s],lw=.3,color='#a33',ls='-.',zorder=9)
     if y0<0<y1: ax.plot([x0-2/s,x1+2/s],[0,0],lw=.3,color='#a33',ls='-.',zorder=9)
     fig.text(12/297,197/210,f'View from the dial side, {s:g}:1. Darker = nearer the dial. Red lines: hand axis (0, 0).',fontsize=7)
+    if name[:5]=='bough' or name=='shoot': fig.text(12/297,193/210,'Blue dashed line: edge of the 0.180 stem, on the back. Everything beyond it is thinned to 0.120 from the back.',fontsize=7,color='#1f4e79')
     # side stack
     bx=fig.add_axes([170/297,120/210,50/297,64/210]); bx.axis('off'); T=z1-z0; bx.set_xlim(-.25,1.3); bx.set_ylim(-.08*T,1.12*T); Wm=max(W,1e-6)
     for i,(g,a,b) in enumerate(sorted(L,key=lambda t:t[1])):
@@ -76,7 +80,7 @@ def sheet(pdf,p,name,qty,no,sheetno,total):
     for i,l in enumerate(textwrap.wrap('Process: '+p['proc'],62)[:2]): t(105,16.5-3.6*i,l)
     dx=f'dxf/{no}_{name}.dxf' if name not in ('case','bezel','case_back') else 'STEP file rules; case figure in section 9'
     t(105,8.6,f'Profile: {dx}    Solid: step/{no}_{name}.step')
-    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Sellita version, revision F, for prototype. 2026-12-23'); t(200,8.6,f'Sheet {sheetno} of {total}')
+    t(200,24.5,'Units mm. Profiles follow the DXF file, layer by layer.'); t(200,20.9,'General: profile +/-0.010, height +/-0.010, position +/-0.010,'); t(200,17.3,'case parts +/-0.03. Break edges 0.01 max. No burrs under 10x.'); t(200,12.5,'L\u2019dor V\u2019dor, Sellita version, revision G, for prototype. 2026-12-24'); t(200,8.6,f'Sheet {sheetno} of {total}')
     if p['note']:
         t(12,52,'Note: '+p['note'])
     pdf.savefig(fig); plt.close(fig)

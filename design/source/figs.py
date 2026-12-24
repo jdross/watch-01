@@ -18,12 +18,12 @@ def section(axis,at,lo,hi,fn,title,labels,asp,size):
             for s in getattr(q,'geoms',[q]):
                 if s.length<.004: continue
                 c=[t[0 if axis=='y' else 1] for t in s.coords]; x.add_patch(Rectangle((min(c),a),max(c)-min(c),b-a,fc=p['color'],ec='k',lw=.3))
-    for t,(u,v),(tu,tv) in labels: x.annotate(t,(u,v),(tu,tv),fontsize=7.5,arrowprops=dict(arrowstyle='-',lw=.5),va='center')
+    for t,(u,v),(tu,tv) in labels: x.annotate(t,(u,v),(tu,tv),fontsize=7.5,arrowprops=dict(arrowstyle='-',lw=.5),va='center',bbox=dict(fc='w',ec='none',pad=1.2,alpha=.9))
     x.set_xlim(lo,hi); x.set_ylim(-4.7 if hi-lo>20 else -.2,5.4 if hi-lo>20 else 4.2); x.set_aspect(asp); x.set_xlabel(('x' if axis=='y' else 'y')+' from the hand axis, mm',fontsize=8); x.set_ylabel('height above dial seat, mm',fontsize=8); x.tick_params(labelsize=7); x.set_title(title,fontsize=9,loc='left')
     f.tight_layout(); f.savefig(fn,dpi=200); plt.close(f)
 section('y',0.0,-20.5,20.5,'out/sec_full.png','Section through the hand axis, across the watch. Heights drawn 1.6 times larger.',[],1.6,(10,4.6))
 section('y',-2.6,-3.2,3.2,'out/sec_mech.png','Section through the two pinion arbors, y = -2.600. True proportions.',
- [('trunk',(0,2.95),(-3.1,3.7)),('guide 7 with bough pair 7',(-.4,2.68),(-3.1,3.35)),('guide 0 with center shoot',(-.6,1.36),(-3.1,.62)),('slide wing',(-2.2,.9),(-3.1,.2)),('cam wheel',(1.8,.7),(2.3,.15)),('arbor',(1.365,2.8),(2.3,3.6)),('pinion 8, 19 teeth',(1.8,2.68),(2.3,3.25)),('pinion 0 on the rack',(1.5,1.1),(2.35,.45))],1,(10,6.9))
+ [('trunk',(0,2.93),(-3.1,3.7)),('guide 5 with bough pair 5',(-.4,2.64),(-3.1,3.35)),('guide 0 with center shoot',(-.6,1.36),(-3.1,.62)),('slide wing',(-2.2,.9),(-3.1,.2)),('cam wheel',(1.8,.7),(2.3,.15)),('arbor',(1.415,2.8),(2.3,3.6)),('pinion 6, 15 teeth',(1.85,2.66),(2.3,3.25)),('pinion 0 on the rack',(1.55,1.1),(2.35,.45))],1,(10,6.9))
 BAR=(21.70,-1.90)
 def case_fig():
     import casegeo as CG
@@ -60,7 +60,7 @@ def zoom():
                     x.fill(*q.exterior.xy,fc=N[m]['color'],alpha=.35,ec='k',lw=.6)
                     for h in q.interiors: x.fill(*h.xy,fc='w',ec='k',lw=.6)
         x.set_xlim(b[0],b[1]); x.set_ylim(b[2],b[3]); x.set_aspect('equal'); x.set_title(t,fontsize=8,loc='left'); x.tick_params(labelsize=6.5)
-    dr(a[0],'pinion_8_right',(.1,2.2,-3.7,-1.6),'Pinion 19 teeth with bough 7 right',('bough_7_right',)); dr(a[1],'pinion_0_right',(.8,2,-3.2,-2.0),'Pinion 0, 10 teeth, on the bridge rack'); 
+    dr(a[0],'pinion_6_right',(.1,2.4,-3.8,-1.5),'Pinion 6, 15 teeth, with bough 5 right',('bough_5_right',)); dr(a[1],'pinion_0_right',(.8,2,-3.2,-2.0),'Pinion 0, 8 teeth, on the bridge rack'); 
     g=N['tree_bridge']['layers'][2][0]
     for q in getattr(g,'geoms',[g]):
         a[1].plot(*q.exterior.xy,'k',lw=.6)

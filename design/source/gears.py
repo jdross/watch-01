@@ -48,8 +48,8 @@ def _straight(xp,side):
         sw.append(translate(_pin((-side)*math.degrees(s/(M*ZA/2)),ZA),XP,YP+s))
     U=unary_union(sw); w=box(XP-2,YP-p/2,XP+2,YP+p/2); return U.intersection(w).buffer(.0003),p
 def rack_teeth(xr,y0,y1,out):
-    one,p=_straight(xr,1); n=int((y1-y0)/p)+2; full=box(xr-M+TRIM,y0,xr+.10,y1)
+    one,p=_straight(xr,1); n=int((y1-y0)/p)+2; full=box(xr-M+TRIM,y0,xr+M+.04,y1)
     cut=unary_union([translate(one,0,i*p) for i in range(-n,n+1)]); t=full.difference(cut).buffer(0)
     t=unary_union([g for g in getattr(t,'geoms',[t]) if g.area>.002]); return t.union(mir(t)).simplify(.0004)
 def rack_cut_shoot():
-    one,p=_straight(XP-M*ZA/2,-1); c=unary_union([translate(one,0,i*p) for i in range(-5,36)]).simplify(.0004); return c.union(mir(c))
+    one,p=_straight(XP-M*ZA/2,-1); c=unary_union([translate(one,0,i*p) for i in range(-5,25)]).simplify(.0004); return c.union(mir(c))

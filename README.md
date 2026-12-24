@@ -1,6 +1,6 @@
 # L’dor V’dor
 
-From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, around a Sellita SW300-1. This repository holds the showcase site and the open design files, revision F.
+From generation to generation. An automatic wristwatch with one complication: a gold tree that grows from 06:00 to 18:00, stands full until 21:00 and withdraws overnight. 40 x 9.4 mm, around a Sellita SW300-1. This repository holds the showcase site and the open design files, revision G.
 
 Acceptance tests and open values are in sections 7 and 8 of the specification.
 
@@ -13,7 +13,7 @@ It is a static page. From this folder:
 then open http://localhost:8000. The page loads `js/site.min.js`, which is built from the other files in `js/` and `vendor/`: after changing those, run `npm i esbuild && node tools/build.mjs`. 
 ## Host it at fortheboys.com/ldor-vdor
 
-Put `index.html`, `assets/`, `css/`, `js/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 120 MB, most of it `design/`. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
+Put `index.html`, `assets/`, `css/`, `js/` and `design/` in a folder named `ldor-vdor` at the root of the site. About 110 MB, most of it `design/`. To leave `design/` out, add `data-files="https://github.com/jdross/watch-01/raw/HEAD/design/"` to the `<html>` tag, and the downloads come from GitHub.
 
 The page works at `/ldor-vdor` and `/ldor-vdor/`. Adding `<base href="/ldor-vdor/">` after the `<meta charset>` line makes the first a little faster. All its links are relative; only the canonical link, the link preview and the share button hold the full address, near the top of `index.html`.
 
@@ -23,9 +23,9 @@ The page works at `/ldor-vdor` and `/ldor-vdor/`. Adding `<base href="/ldor-vdor
 |---|---|
 | `index.html`, `css/`, `js/` | The page. `js/content.js` holds most of the words, `js/motion.js` the kinematics, `js/viewer.js` the renderer |
 | `assets/` | 3D model (`model/`), film, pictures, fonts, part catalogue |
-| `design/ldor-vdor-specification.pdf` | Specification, 81 pages with 67 drawing sheets |
+| `design/ldor-vdor-specification.pdf` | Specification, 73 pages with 59 drawing sheets |
 | `design/ldor-vdor-parts-list.xlsx` | Parts, materials, processes, finishes |
-| `design/ldor-vdor-parts.zip` | Every part file in one zip: STEP with the assembly, DXF, STL for a model at eight times size, the parts list, the source and the license |
+| `design/ldor-vdor-parts.zip` | Every part file in one zip: STEP with the assembly, DXF, STL for a model at six times size, the parts list, the source and the license |
 | `design/step/`, `design/dxf/` | The same part files, one by one |
 | `design/source/` | Python for the geometry, checks, drawings and renders |
 | `tools/` | Scripts that prepare the web model, the part catalogue and the open STEP assembly |

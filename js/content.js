@@ -17,7 +17,7 @@ export const PHOTOS = [
 ];
 
 export const BUNDLES = [
-  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 24 MB', 'ldor-vdor-parts.zip'],
+  ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 23 MB', 'ldor-vdor-parts.zip'],
   ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 4 MB', 'ldor-vdor-specification.pdf'],
 ];
 
