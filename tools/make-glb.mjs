@@ -7,6 +7,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { compactPrimitive, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+import { isPlate, plate } from './plate.mjs';
 
 const [src, out] = process.argv.slice(2);
 const list = JSON.parse(fs.readFileSync(`${src}/watch.json`)); for (const m of list) m.mat = { skyC: 'sky', sig1: 'signature' }[m.mat] || m.mat;
@@ -58,6 +59,10 @@ async function write(name, meshes) {
       .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setBuffer(buffer).setArray(new Float32Array(bin, m.off + m.v * 12, m.v * 3)))
       .setIndices(doc.createAccessor().setType('SCALAR').setBuffer(buffer).setArray(new Uint32Array(bin, m.off + m.v * 24, m.i)));
     const id = `${m.part}__${i}`;
+    if (isPlate(m.part, m.mat)) {
+      const [pos, nor] = plate(prim.getAttribute('POSITION').getArray(), prim.getIndices().getArray(), .0015);
+      prim.getAttribute('POSITION').setArray(pos); prim.getAttribute('NORMAL').setArray(nor); prim.getIndices().setArray(Uint32Array.from({ length: pos.length / 3 }, (_, k) => k));
+    }
     root.addChild(doc.createNode(id).setMesh(doc.createMesh(id).addPrimitive(prim)).setExtras({ part: m.part, group: m.grp, material: m.mat }));
   });
   await doc.transform(

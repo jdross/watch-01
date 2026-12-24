@@ -11,7 +11,7 @@ import { pose, LAYERS, LAYER_OF, ROTOR } from './motion.js';
 export const VERSION = typeof MODEL === 'string' ? `?v=${MODEL}` : '';
 const RAD = Math.PI / 180, SHADOW = 2048, REST_SAMPLES = 48;
 const CLOSE = .035;     // millimetres to a pixel: nearer than this, the watch is drawn in fine detail
-const SIZE = 1228474; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
+const SIZE = 1029948; // bytes in studio.bin and front.bin, for the loading line, written by tools/pack.mjs
 
 //               colour, roughness, metal, surface (0..1 none, 6 to 7 brushed)
 const FINISH = {
@@ -166,7 +166,7 @@ function decode({ v, i, wide, at: [p, q, x, end] }, data) {
   const P = new Int16Array(v * 4), N = new Int8Array(v * 4), I = new (wide ? Uint32Array : Uint16Array)(i), raw = a => new Uint8Array(a.buffer);
   if (v) MeshoptDecoder.decodeGltfBuffer(raw(P), v, 8, data.subarray(p, q), 'ATTRIBUTES');
   if (v) MeshoptDecoder.decodeGltfBuffer(raw(N), v, 4, data.subarray(q, x), 'ATTRIBUTES', 'OCTAHEDRAL');
-  MeshoptDecoder.decodeGltfBuffer(raw(I), i, I.BYTES_PER_ELEMENT, data.subarray(x, end), 'TRIANGLES');
+  if (i) MeshoptDecoder.decodeGltfBuffer(raw(I), i, I.BYTES_PER_ELEMENT, data.subarray(x, end), 'TRIANGLES');
   return { P, N, I };
 }
 function place(P, { s, t }) { const n = P.length / 4, a = new Float32Array(n * 3); for (let j = 0; j < n; j++) for (let k = 0; k < 3; k++) a[j * 3 + k] = P[j * 4 + k] * s + t[k]; return a; }
@@ -301,8 +301,8 @@ export class Viewer {
         const o = this.meshes[i - (list.length - this.meshes.length)], g = o.shade = new T.BufferGeometry();
         g.setAttribute('position', o.light.attributes.position); g.setIndex(new T.BufferAttribute(decode(m, data).I, 1)); g.boundingSphere = o.light.boundingSphere; made.push(g); continue;
       }
-      const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material } = m;
-      this.meshes.push(this.mesh(light, this.mats[part === 'back_crystal' ? 'clear' : material] || this.mats.steel, { part, group, inside, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
+      const { P, N, I } = decode(m, data), light = shape(place(P, m), N, I), { part, group, material, under } = m;
+      this.meshes.push(this.mesh(light, this.mats[part === 'back_crystal' ? 'clear' : material] || this.mats.steel, { part, group, under, inside: inside && !under, unit: { s: m.s, t: m.t }, layer: LAYER_OF[part] })); made.push(light);
     }
     if (inside) await this.upload(made);
   }
@@ -317,6 +317,12 @@ export class Viewer {
   /** Whether this view is of the whole watch from the front, where the parts inside cannot be seen. */
   closed(s) {
     return s.off.every(z => Math.abs(z) < .002) && s.fade.every(f => f > .998) && s.z + s.dist * Math.cos(s.yaw * RAD) * Math.cos(s.pitch * RAD) > 8;
+  }
+
+  /** Whether no underside of a part can be seen: the eye is less than about 44 degrees off the axis from every point of the watch. */
+  facing(s) {
+    const a = s.yaw * RAD, b = s.pitch * RAD, c = s.dist * Math.cos(b);
+    return Math.hypot(s.x + c * Math.sin(a), s.y + s.dist * Math.sin(b)) + 18 < .96 * (s.z + c * Math.cos(a) - 4 - Math.max(0, ...s.off));
   }
 
   /** The canvas or the resolution changed. Applied when the next frame is drawn: a canvas is wiped when its size is set. */
@@ -386,13 +392,13 @@ export class Viewer {
   }
 
   place(s) {
-    const cache = {}, closed = this.closed(s);
+    const cache = {}, closed = this.closed(s), facing = this.facing(s);
     for (const o of this.meshes) {
       const p = cache[o.group] ??= pose(o.group, s.h, s.sec, s.rotor), a = p[0] * RAD, c = Math.cos(a), q = Math.sin(a), z = s.off[o.layer];
       o.matrixWorld.set(c, -q, 0, p[1] - (p[1] * c - p[2] * q), q, c, 0, p[2] - (p[1] * q + p[2] * c) + p[3], 0, 0, 1, z, 0, 0, 0, 1);
       o.z = o.mid + z;
       o.fade = s.fade[o.layer] * (o.group === 'minute' ? 1 - .8 * (s.rush || 0) : 1);   // a racing minute hand is a blur
-      o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !(closed && o.inside) && !this.hidden?.has(o.part);
+      o.dim = this.dimmed && !this.dimmed.has(o.part) ? .28 : 1; o.shown = o.fade > .004 && !(closed && o.inside) && !(facing && o.under) && !this.hidden?.has(o.part);
     }
     for (const o of this.strap) { o.z = o.mid; o.fade = s.strap || 0; o.shown = o.fade > .004; }
     const yaw = s.yaw * RAD, pt = s.pitch * RAD, d = [Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt)];

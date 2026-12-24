@@ -229,7 +229,7 @@ function frame(ms) {
   shown = jump || Math.abs(S.h - shown.h) > 14 ? S : blend(shown, S, k);
   const bg = `rgb(${shown.bg.map(v => v.toFixed(1)).join()})`; if (bg !== painted) $('#sky').style.background = document.body.style.background = $('meta[name=theme-color]').content = painted = bg;   // the last two colour the phone's own bars
   // until every part is here, the live watch shows only where it is whole; elsewhere the pictures stand in
-  if (!viewer.lit || !viewer.whole && !viewer.closed(shown)) { if (ready) { ready = false; document.body.classList.remove('live'); } return; }
+  if (!viewer.lit || !viewer.whole && !(viewer.closed(shown) && viewer.facing(shown))) { if (ready) { ready = false; document.body.classList.remove('live'); } return; }
   viewer.dimmed = direct ? picked : null;                     // a chosen part stands out only where it was chosen
   viewer.draw(shown); if (!ready) live();
 }
