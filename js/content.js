@@ -3,11 +3,11 @@
 // What the tree is set upon, in place before the first step.
 export const GROUND = ['movement', 'plate', 'drive', 'cam', 'bridge', 'slide', 'roller'];
 export const MAKING = [
-  { layers: BOUGHS(), title: 'The boughs', text: 'Cut from titanium, coated in gold, each one thinner than a playing card. Layered together, they move as one tree.' },
+  { layers: BOUGHS(), title: 'The boughs', text: 'Crafted from titanium and gold, each one thinner than a playing card. Layered together, they move as one tree.' },
   { layers: ['trunk'], title: 'The trunk', text: 'Rose gold, engraved by hand. As it rises, every bough rises with it.' },
-  { layers: ['roots'], title: 'The roots', text: 'Carved from the same gold. Everything above them moves. They hold still.' },
-  { layers: ['ring', 'hands'], title: 'The hands', text: 'Two slim lines of white gold to tell the time. At six o\u2019clock, the name.' },
-  { layers: ['case', 'back', 'bezel', 'glass'], title: 'The case', text: 'Steel, polished by hand into a single soft curve. The glass closes over the tree, and the day begins.' },
+  { layers: ['roots'], title: 'The roots', text: 'Carved from the same gold. Everything above them moves. They hold steady.' },
+  { layers: ['ring', 'hands'], title: 'The hands', text: 'Two slim lines of white gold to tell the time.' },
+  { layers: ['case', 'back', 'bezel', 'glass'], title: 'The case', text: 'Steel, polished by hand into a single soft curve.' },
 ];
 function BOUGHS() { return [0, 1, 2, 3, 4, 5].map(k => `b${k}`); }
 
