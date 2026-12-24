@@ -12,6 +12,7 @@ const SHOTS = {
   'six-morning': { ...FRONT, h: 6.17 }, midday: { ...FRONT, h: 12.17 }, 'six-evening': { ...FRONT, h: 18.17 },
   roots: { width: 2160, mm: 26.5, dist: 100, yaw: 9, pitch: -29, roll: -5, x: .2, y: -12, z: .5, h: 20.2, env: 8 },
   crown: { width: 2160, mm: 34, dist: 100, yaw: 63, pitch: -30, roll: 80, x: 15, y: -1, z: -2.4, h: 18.2, env: 20 },
+  drive: { width: 2160, mm: 33.5, dist: 92, yaw: 9, pitch: -31, roll: -14, x: 0, y: 3.4, z: 1.6, h: 18.2, env: 0, strap: 0, hide: ['ring', 'hands', 'glass', 'bezel', 'roots', 'trunk'] },
   share: { width: 640, high: 630, mm: 65, dist: 140, yaw: -14, pitch: -12, y: -4.6, h: 18.17, env: 4 },
   angle: { width: 1080, mm: 57, dist: 140, yaw: 24, pitch: -31, roll: 19, y: -8, z: -7, h: 17.5, env: 10 },
 };
@@ -25,9 +26,10 @@ await Promise.all([0, 1, 2].map(async () => {
   for (let s; s = list.shift();) {
     const [name, { width: W, high: H = 1350, mm, ...o }] = s;
     await pg.setViewportSize({ width: W / 2, height: H / 2 }); await pg.addStyleTag({ content: `#watch{width:${W / 2}px!important;height:${H / 2}px!important}` });
-    const url = await pg.evaluate(([o, high]) => {
+    const url = await pg.evaluate(async ([o, high]) => {
+      const { LAYER_INDEX } = await import('/js/motion.js');
       const v = watch.viewer, s = watch.SCENES.end(0, { time: 0, dt: 0, tall: false, top: 0, high: 675, box: { left: 0, top: 0, width: 540, height: 675 } });
-      Object.assign(s, { roll: 0, x: 0, y: 0, z: 0, sx: 0, sy: 0, strap: 1 }, o); s.fov = 2 * Math.atan(high / 2 / s.dist) * 180 / Math.PI;
+      Object.assign(s, { roll: 0, x: 0, y: 0, z: 0, sx: 0, sy: 0, strap: 1 }, o); for (const l of o.hide || []) s.fade[LAYER_INDEX[l]] = 0; delete s.hide; s.fov = 2 * Math.atan(high / 2 / s.dist) * 180 / Math.PI;
       v.pace = () => {}; v.budget = 48; v.resize(); v.key = ''; v.draw(s); while (v.turned || v.samples < 47) v.draw(s); v.draw(s); return document.querySelector('#watch').toDataURL('image/png');
     }, [o, mm * H / W]);
     if (name === 'share') {
