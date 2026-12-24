@@ -7,7 +7,7 @@ export const MAKING = [
   { layers: ['trunk'], title: 'The trunk', text: 'Rose gold, engraved by hand. As it rises, every bough rises with it.' },
   { layers: ['roots'], title: 'The roots', text: 'Carved from the same gold. Everything above them moves. They hold steady.' },
   { layers: ['ring', 'hands'], title: 'The hands', text: 'Two slim lines of white gold to tell the time.' },
-  { layers: ['case', 'back', 'bezel', 'glass'], title: 'The case', text: 'Steel, polished by hand into a single soft curve.' },
+  { layers: ['case', 'back', 'bezel', 'glass'], title: 'The case', text: 'Rose gold, polished by hand into a single soft curve.' },
 ];
 function BOUGHS() { return [0, 1, 2, 3, 4, 5].map(k => `b${k}`); }
 

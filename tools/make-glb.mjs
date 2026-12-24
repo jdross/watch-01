@@ -17,7 +17,7 @@ const bin = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
 const COLOR = {
   rose: [.84, .385, .215, .3], rosebough: [.86, .4, .225, .4], yellow: [1, .67, .2, .2], mottogold: [1, .76, .34, .5],
   black: [.05, .053, .06, .38], blackring: [.026, .028, .033, .42], earth: [.034, .034, .038, .5], cam: [.13, .137, .155, .27],
-  camtrack: [.95, .62, .36, .2], steel: [.74, .75, .77, .17], casepolish: [.68, .69, .71, .1], casesatin: [.6, .61, .63, .3],
+  camtrack: [.95, .62, .36, .2], steel: [.74, .75, .77, .17], casepolish: [.86, .47, .30, .1], casesatin: [.78, .42, .265, .3],
   white: [.88, .88, .87, .15], cube: [.92, .62, .35, .23], nip: [.55, .47, .39, .27], rhod: [.5, .51, .53, .36],
   rhodb: [.74, .75, .77, .3], dksteel: [.27, .28, .31, .24], ink: [.006, .006, .007, .6, 0], rubber: [.02, .02, .02, .6, 0],
   ruby: [.55, .01, .05, .08, 0], sapphire: [1, 1, 1, .04, 0], smoked: [.8, .82, .85, .04, 0],
