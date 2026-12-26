@@ -18,7 +18,7 @@ export const PHOTOS = [
 
 export const BUNDLES = [
   ['Every part', 'One zip with all the part files: STEP, DXF, STL, the parts list and the model source. 43 MB', 'ldor-vdor-parts.zip'],
-  ['The STL files', 'One zip for 3D printing the mechanism at six times size, with the assembly guide. 4 MB', 'https://www.fortheboys.com/ldor-vdor/files/ldor-vdor-6x-print-files.zip'],
+  ['The STL files', 'One zip for 3D printing the mechanism at six times size, with the assembly guide. 4 MB', 'ldor-vdor-6x-print-files.zip'],
   ['The specification', 'One PDF with every drawing, tolerance, assembly step and test. 11 MB', 'ldor-vdor-specification.pdf'],
 ];
 
