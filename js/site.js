@@ -14,7 +14,8 @@ const FILES = document.documentElement.dataset.files || 'design/';
 /* ---------- words and lists ---------- */
 $('#makecards').append(...MAKING.map(m => el('li', {}, el('h3', { textContent: m.title }), el('p', { textContent: m.text }))));
 $('#reel').append(...PHOTOS.map(([src, w, h, text]) => el('figure', {}, el('img', { loading: 'lazy', decoding: 'async', width: w, height: h, alt: text, sizes: `min(86vw, ${(70 * w / h).toFixed()}vh, ${(56 * w / h).toFixed()}vw)`, srcset: [w / 2, w].map(x => `assets/photos/${src}-${x}.webp ${x}w`).join(), src: `assets/photos/${src}-${w}.webp` }), el('figcaption', { textContent: text }))));
-$('#bundles').append(...BUNDLES.map(([name, text, href]) => el('a', { href: /^http/.test(href) ? href : FILES + href }, el('b', { textContent: name }), el('span', { textContent: text }))));
+// Inside another page's frame a download is blocked, so there it opens in a tab of its own.
+$('#bundles').append(...BUNDLES.map(([name, text, href]) => el('a', { href: /^http/.test(href) ? href : FILES + href, download: '', ...(self !== top && { target: '_blank' }) }, el('b', { textContent: name }), el('span', { textContent: text }))));
 $('#licence').textContent = LICENCE;
 const reel = $('#reel'), slide = d => { const f = $$('figure', reel), x = reel.scrollLeft, at = f.reduce((b, e, i) => Math.abs(e.offsetLeft - f[0].offsetLeft - x) < Math.abs(f[b].offsetLeft - f[0].offsetLeft - x) ? i : b, 0); reel.scrollTo({ left: f[clamp(at + d, 0, f.length - 1)].offsetLeft - f[0].offsetLeft, behavior: still.matches ? 'auto' : 'smooth' }); };
 $$('[data-go]').forEach(b => b.onclick = () => slide(+b.dataset.go));
